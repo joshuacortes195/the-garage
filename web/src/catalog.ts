@@ -1,0 +1,92 @@
+// every car in the garage, with the numbers that are published for it and the page they came from
+
+// how a named part gets painted: color, how rough, how much like metal, and a clear coat on top or not
+export type Paint = readonly [color: string, rough: number, metal: number, coat?: number];
+export type Spec = readonly [name: string, value: string];
+export type Color = { id: string; name: string; color: string; finish: 'solid' | 'metallic' | 'matte' };
+export type Wheel = { id: string; name: string; file: string; rim: Paint; swatch: string };
+// parts that can be black or match the body
+export type Trim = { id: string; name: string; parts: readonly string[] };
+// a spot the camera can go to, in metres: where it looks, how far around it, and from which side
+export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number };
+export type Car = {
+  id: string; kind: string; brand: string; name: string; years: string; about: string;
+  file: string;
+  // where the wheels go: how far the axles are from the middle, how high, and how far out
+  axles: readonly [front: number, rear: number]; hub: number; out: number;
+  colors: readonly Color[]; wheels: readonly Wheel[]; trims: readonly Trim[];
+  specs: readonly Spec[]; views: readonly View[];
+  from: readonly { name: string; url: string }[];
+};
+
+// paint for parts that look the same on everything
+export const PAINT: Record<string, Paint> = {
+  gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#17181a', 0.62, 0], glass: ['#0b0e10', 0.03, 0.2], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
+  red: ['#c00a16', 0.18, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#19191a', 0.86, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0],
+};
+const BLACK: Paint = ['#0d0e0f', 0.22, 0, 1];
+export function bodyPaint(c: Color): Paint {
+  if (c.finish === 'matte') return [c.color, 0.42, 0.35, 0];
+  return c.finish === 'metallic' ? [c.color, 0.38, 0.55, 1] : [c.color, 0.42, 0, 1];
+}
+
+export const CARS: readonly Car[] = [
+  {
+    id: 'g63', kind: 'SUV', brand: 'Mercedes-AMG', name: 'G 63', years: '2025 on', about: 'A box on wheels with 577 horsepower, round lights and a spare on the back door.',
+    file: 'g63', axles: [1.445, -1.445], hub: 0.397, out: 0.848,
+    colors: [
+      { id: 'silver', name: 'Iridium Silver', color: '#a9adb1', finish: 'metallic' },
+      { id: 'black', name: 'Obsidian Black', color: '#0c0d0f', finish: 'metallic' },
+      { id: 'magnetite', name: 'Magnetite Black', color: '#23262a', finish: 'metallic' },
+      { id: 'white', name: 'Polar White', color: '#e9eae8', finish: 'solid' },
+      { id: 'grey', name: 'Selenite Grey', color: '#54585c', finish: 'metallic' },
+      { id: 'red', name: 'Rubellite Red', color: '#5a0f1a', finish: 'metallic' },
+      { id: 'blue', name: 'Hyper Blue Magno', color: '#1d4fa3', finish: 'matte' },
+    ],
+    wheels: [
+      { id: 'black', name: 'Black', file: 'g63-wheel', rim: ['#1b1c1e', 0.34, 0.6, 1], swatch: '#1b1c1e' },
+      { id: 'silver', name: 'Silver', file: 'g63-wheel', rim: ['#c4c6c9', 0.24, 1], swatch: '#c4c6c9' },
+      { id: 'bronze', name: 'Bronze', file: 'g63-wheel', rim: ['#7a5630', 0.34, 0.85], swatch: '#7a5630' },
+    ],
+    trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'flares', name: 'Wheel arches', parts: ['flare'] }, { id: 'bumper', name: 'Front bumper', parts: ['bumper'] }],
+    specs: [['Engine', '4.0 L twin-turbo V8, mild hybrid'], ['Power', '577 hp'], ['Length', '4,873 mm'], ['Width', '1,984 mm'], ['Height', '1,971 mm'], ['Wheelbase', '2,890 mm'], ['Track', '1,650 mm front, 1,654 mm rear'], ['Weight', '5,842 lb']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.25, 0.86, 0], span: 5.3, yaw: 0.92, pitch: 0.12 },
+      { id: 'side', name: 'Side', at: [-0.12, 0.95, 0], span: 5.6, yaw: 0, pitch: 0.05 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.9, 0], span: 5.2, yaw: -2.25, pitch: 0.14 },
+      { id: 'face', name: 'Grille', at: [2.05, 0.82, 0], span: 3.1, yaw: 1.25, pitch: 0.08 },
+      { id: 'wheel', name: 'Wheel', at: [1.445, 0.47, 0.95], span: 2, yaw: 0.35, pitch: 0.08 },
+    ],
+    from: [{ name: 'Mercedes-Benz', url: 'https://media.mercedes-benz.ch/download/44dc776f-916d-4b06-872f-4f8da7d31bd5/240326-eng-pi-mercedes-benz-g-class-fl.pdf' }, { name: 'KBB', url: 'https://www.kbb.com/mercedes-benz/mercedes-amg-g-class/2025/specs' }],
+  },
+];
+
+// one shelf per kind
+export function kinds(): [kind: string, cars: Car[]][] {
+  const all = new Map<string, Car[]>();
+  for (const c of CARS) all.set(c.kind, [...(all.get(c.kind) ?? []), c]);
+  return [...all];
+}
+
+// what someone has put together. black lists the trims that aren't body color
+export type Build = { car: string; color: string; wheel: string; black: readonly string[] };
+export const startBuild = (c: Car): Build => ({ car: c.id, color: c.colors[0].id, wheel: c.wheels[0].id, black: c.trims.map((t) => t.id) });
+
+// reads a build out of a link. anything unknown falls back to how the car starts
+export function readBuild(text: string): Build {
+  const q = new URLSearchParams(text.replace(/^#/, ''));
+  const car = CARS.find((c) => c.id === q.get('car')) ?? CARS[0], start = startBuild(car);
+  const pick = (list: readonly { id: string }[], id: string | null, other: string) => (list.some((x) => x.id === id) ? id! : other);
+  const black = q.get('black');
+  return { car: car.id, color: pick(car.colors, q.get('color'), start.color), wheel: pick(car.wheels, q.get('wheel'), start.wheel), black: black === null ? start.black : car.trims.map((t) => t.id).filter((id) => black.split('.').includes(id)) };
+}
+export const writeBuild = (b: Build) => `#${new URLSearchParams({ car: b.car, color: b.color, wheel: b.wheel, black: b.black.join('.') || 'none' })}`;
+
+// the paint of every part for a build
+export function paintsOf(b: Build): { car: Car; wheel: Wheel; color: Color; paint: Record<string, Paint> } {
+  const car = CARS.find((c) => c.id === b.car) ?? CARS[0];
+  const color = car.colors.find((c) => c.id === b.color) ?? car.colors[0], wheel = car.wheels.find((w) => w.id === b.wheel) ?? car.wheels[0];
+  const body = bodyPaint(color), paint: Record<string, Paint> = { ...PAINT, paint: body, rim: wheel.rim };
+  for (const t of car.trims) for (const p of t.parts) paint[p] = b.black.includes(t.id) ? BLACK : body;
+  return { car, wheel, color, paint };
+}

@@ -116,6 +116,12 @@ export class Stage {
         w.rotation.y = side > 0 ? 0 : Math.PI;
         this.holder.add(w);
       }
+      if (car.spare) {
+        const w = one.clone();
+        w.position.set(...car.spare);
+        w.rotation.y = -Math.PI / 2;
+        this.holder.add(w);
+      }
       for (const group of [body, one]) group.traverse((o) => { if (o instanceof THREE.Mesh) dress(o.material as THREE.MeshPhysicalMaterial, paint[o.name], o.name); });
       const box = new THREE.Box3().setFromObject(body);
       const u = this.shadow.material.uniforms;
@@ -212,6 +218,8 @@ function dress(m: THREE.MeshPhysicalMaterial, p: Paint | undefined, name: string
   m.metalness = metal;
   m.clearcoat = coat;
   m.clearcoatRoughness = 0.025;
+  // plain paint only shines through its clear coat, so the color stays deep
+  m.specularIntensity = coat && !metal ? 0.2 : 1;
   if (name === 'lamp') { m.emissive.set('#ffffff'); m.emissiveIntensity = 1.4; }
   if (name === 'red') { m.emissive.set('#5a0008'); m.emissiveIntensity = 0.7; }
 }

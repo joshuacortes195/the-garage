@@ -4,7 +4,7 @@
 export type Paint = readonly [color: string, rough: number, metal: number, coat?: number];
 export type Spec = readonly [name: string, value: string];
 export type Color = { id: string; name: string; color: string; finish: 'solid' | 'metallic' | 'matte' };
-export type Wheel = { id: string; name: string; file: string; rim: Paint; swatch: string };
+export type Wheel = { id: string; name: string; file: string; rim: Paint; lip?: Paint; swatch: string };
 // parts that can be black or match the body
 export type Trim = { id: string; name: string; parts: readonly string[] };
 // a spot the camera can go to, in metres: where it looks, how far around it, and from which side
@@ -14,6 +14,10 @@ export type Car = {
   file: string;
   // where the wheels go: how far the axles are from the middle, how high, and how far out
   axles: readonly [front: number, rear: number]; hub: number; out: number;
+  // the wheel on the back door, if there's one you can see
+  spare?: readonly [x: number, y: number, z: number];
+  // paint that's different on this car, and what black means for its trims
+  paint?: Record<string, Paint>; black?: Paint;
   colors: readonly Color[]; wheels: readonly Wheel[]; trims: readonly Trim[];
   specs: readonly Spec[]; views: readonly View[];
   from: readonly { name: string; url: string }[];
@@ -22,7 +26,7 @@ export type Car = {
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#17181a', 0.62, 0], glass: ['#0b0e10', 0.03, 0.2], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
-  red: ['#c00a16', 0.18, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#19191a', 0.86, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0],
+  red: ['#c00a16', 0.18, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#19191a', 0.86, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1],
 };
 const BLACK: Paint = ['#0d0e0f', 0.22, 0, 1];
 export function bodyPaint(c: Color): Paint {
@@ -59,6 +63,38 @@ export const CARS: readonly Car[] = [
     ],
     from: [{ name: 'Mercedes-Benz', url: 'https://media.mercedes-benz.ch/download/44dc776f-916d-4b06-872f-4f8da7d31bd5/240326-eng-pi-mercedes-benz-g-class-fl.pdf' }, { name: 'KBB', url: 'https://www.kbb.com/mercedes-benz/mercedes-amg-g-class/2025/specs' }],
   },
+  {
+    id: 'wrangler', kind: 'Off-road', brand: 'Jeep', name: 'Wrangler Rubicon', years: '2026, 2 door', about: 'Seven slots, big tires, and panels that bolt on from the outside.',
+    file: 'wrangler', axles: [1.2295, -1.2295], hub: 0.412, out: 0.799, spare: [-2.106, 1.045, 0],
+    // bare textured plastic, not gloss
+    black: ['#1a1b1c', 0.62, 0], paint: { trim: ['#151617', 0.66, 0], gloss: ['#0c0d0e', 0.2, 0, 1] },
+    colors: [
+      { id: 'red', name: 'Firecracker Red', color: '#a10f16', finish: 'solid' },
+      { id: 'yellow', name: 'High Velocity', color: '#e2b808', finish: 'solid' },
+      { id: 'orange', name: "Punk'n", color: '#cf4a10', finish: 'metallic' },
+      { id: 'green', name: 'Sarge Green', color: '#3a4130', finish: 'solid' },
+      { id: 'blue', name: 'Hydro Blue', color: '#0f4fa0', finish: 'metallic' },
+      { id: 'gobi', name: 'Gobi', color: '#b3a283', finish: 'solid' },
+      { id: 'granite', name: 'Granite Crystal', color: '#4a4d50', finish: 'metallic' },
+      { id: 'white', name: 'Bright White', color: '#ecedeb', finish: 'solid' },
+      { id: 'black', name: 'Black', color: '#0b0b0c', finish: 'solid' },
+    ],
+    wheels: [
+      { id: 'cut', name: 'Black with a cut face', file: 'wrangler-wheel', rim: ['#141517', 0.36, 0.2, 1], lip: ['#cfd1d4', 0.24, 1], swatch: '#8d9094' },
+      { id: 'black', name: 'Black', file: 'wrangler-wheel', rim: ['#141517', 0.4, 0.3, 1], swatch: '#1b1c1e' },
+      { id: 'bronze', name: 'Bronze', file: 'wrangler-wheel', rim: ['#6e4e2c', 0.4, 0.8], swatch: '#7a5630' },
+    ],
+    trims: [{ id: 'roof', name: 'Hard top', parts: ['roof'] }, { id: 'flares', name: 'Fenders', parts: ['flare'] }, { id: 'bumper', name: 'Bumpers', parts: ['bumper'] }],
+    specs: [['Engine', '2.0 L turbo four or 3.6 L V6'], ['Power', '270 hp or 285 hp'], ['Length', '166.8 in'], ['Width', '73.9 in'], ['Height', '73.6 in'], ['Wheelbase', '96.8 in'], ['Clearance', '10.8 in'], ['Tires', 'LT285/70R17'], ['Weight', '4,309 lb']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.08, 0.84, 0], span: 5, yaw: 0.92, pitch: 0.12 },
+      { id: 'side', name: 'Side', at: [-0.1, 0.92, 0], span: 5.2, yaw: 0, pitch: 0.05 },
+      { id: 'back', name: 'Back', at: [-0.4, 0.86, 0], span: 4.9, yaw: -2.25, pitch: 0.14 },
+      { id: 'face', name: 'Grille', at: [1.75, 0.82, 0], span: 2.9, yaw: 1.25, pitch: 0.08 },
+      { id: 'wheel', name: 'Wheel', at: [1.23, 0.5, 0.95], span: 2, yaw: 0.35, pitch: 0.08 },
+    ],
+    from: [{ name: 'KBB', url: 'https://www.kbb.com/jeep/wrangler/2026/specs' }, { name: 'Cars.com', url: 'https://www.cars.com/research/jeep-wrangler-2026/specs/480325' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/jeep/2025/wrangler' }],
+  },
 ];
 
 // one shelf per kind
@@ -86,7 +122,7 @@ export const writeBuild = (b: Build) => `#${new URLSearchParams({ car: b.car, co
 export function paintsOf(b: Build): { car: Car; wheel: Wheel; color: Color; paint: Record<string, Paint> } {
   const car = CARS.find((c) => c.id === b.car) ?? CARS[0];
   const color = car.colors.find((c) => c.id === b.color) ?? car.colors[0], wheel = car.wheels.find((w) => w.id === b.wheel) ?? car.wheels[0];
-  const body = bodyPaint(color), paint: Record<string, Paint> = { ...PAINT, paint: body, rim: wheel.rim };
-  for (const t of car.trims) for (const p of t.parts) paint[p] = b.black.includes(t.id) ? BLACK : body;
+  const body = bodyPaint(color), paint: Record<string, Paint> = { ...PAINT, ...car.paint, paint: body, rim: wheel.rim, lip: wheel.lip ?? wheel.rim };
+  for (const t of car.trims) for (const p of t.parts) paint[p] = b.black.includes(t.id) ? car.black ?? BLACK : body;
   return { car, wheel, color, paint };
 }

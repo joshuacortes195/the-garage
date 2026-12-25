@@ -52,7 +52,7 @@ export function App() {
     <main>
       <canvas ref={canvas} className="stage" tabIndex={0} role="img" aria-label={`${car.brand} ${car.name} in 3D. Arrow keys turn it, plus and minus zoom`} />
       <header ref={top}>
-        <div className={view === 'wheel' ? 'sign away' : 'sign'}>
+        <div className={view === 'wheel' || view === 'face' ? 'sign away' : 'sign'}>
           <p>{car.brand}</p>
           <h1>{car.name}</h1>
           <p>{car.years}, {car.kind}</p>
@@ -95,7 +95,7 @@ export function App() {
             </div>}
             {tab === 'numbers' && <>
               <dl>{car.specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-              <p className="note">Numbers are from {car.from.map((f, i) => <span key={f.url}>{i > 0 && ' and '}<a href={f.url} target="_blank" rel="noreferrer">{f.name}</a></span>)}. I modeled the car from pictures and matched the paint by eye, so small details differ. Names belong to their owners, and none of them are part of this site.</p>
+              <p className="note">Numbers are from {car.from.map((f, i) => <span key={f.url}>{i > 0 && (i === car.from.length - 1 ? ' and ' : ', ')}<a href={f.url} target="_blank" rel="noreferrer">{f.name}</a></span>)}. I modeled the car from pictures and matched the paint by eye, so small details differ. Names belong to their owners, and none of them are part of this site.</p>
             </>}
           </div>
         </div>

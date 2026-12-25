@@ -178,3 +178,27 @@ def fork(rim, face):
     nuts = [spin([(0, 9), (7, 8), (10, 4), (10, -20)], at=(63.5 * np.cos(k), 63.5 * np.sin(k), low - 4), sides=6) for k in ends]
     lip = spin([(r - 13, face - 5), (r - 10, face + 1.5), (r + 8, face + 1.5), (r + 11, face - 1)], sides=128)
     return skin(b, f, 24000), glue(skin(b, bright, 12000), lip), glue(*nuts)
+
+
+# five fat tapered spokes set deep behind a wide polished lip. gives back the spokes and the bright outer part
+def five(rim, width, face, deep=46):
+    r = rim * 25.4 / 2
+    b = Block((-r, -r, face - 130), (r, r, face), 2.5)
+    a = np.arctan2(b.y, b.x) - np.pi / 2
+    a = (a + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5
+    q = np.hypot(b.x, b.y)
+    p, s = q * np.cos(a), np.abs(q * np.sin(a))
+    u = np.clip((p - 40) / (r - 60), 0, 1)
+    # each spoke is rounded across and curves back toward the rim
+    front = face - deep + 14 * (1 - u) - 26 * ramp(0.55, 1, u) - s ** 2 / 34
+    f = both(both(s - 30 + 9 * u - 7 * ramp(0.75, 1, u), np.maximum(b.z - front, front - 40 - b.z), 10), 20 - p, 4)
+    hub = both(q - 62, np.maximum(b.z - face + deep - 8, face - deep - 48 - b.z), 10)
+    f = both(join(f, hub, 16), q - r + 14, 2)
+    t = (np.arctan2(b.y, b.x) + np.pi / 5 - np.pi / 2 + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5
+    f = cut(f, np.maximum(np.hypot(q * np.cos(t) - 60, q * np.sin(t)) - 12, face - deep - 14 - b.z), 3)
+    back = face - width * 25.4 - 14
+    lip = spin([(r - 14, face - deep - 26), (r - 12, face - 14), (r - 6, face - 1), (r + 6, face + 1), (r + 13, face - 2), (r + 13, face - 9), (r + 3, face - 16), (r + 1, back + 12), (r + 12, back + 4), (r + 12, back), (r + 4, back), (r - 10, back + 10), (r - 16, face - deep - 50), (r - 14, face - deep - 26)], sides=128)
+    ends = np.pi / 2 - np.pi / 5 + np.arange(5) * 2 * np.pi / 5
+    nuts = [spin([(0, 14), (6, 13), (9, 9), (10, -16)], at=(60 * np.cos(k), 60 * np.sin(k), face - deep - 6), sides=6) for k in ends]
+    cap = spin([(0, face - deep + 26), (24, face - deep + 24), (31, face - deep + 18), (33, face - deep)], sides=48, crisp=0.7)
+    return skin(b, f, 20000), glue(lip, cap, *nuts)

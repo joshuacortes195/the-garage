@@ -28,7 +28,7 @@ export type Car = {
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#17181a', 0.62, 0], glass: ['#0b0e10', 0.03, 0.2], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
-  red: ['#c00a16', 0.18, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#19191a', 0.86, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1],
+  red: ['#c00a16', 0.18, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#19191a', 0.86, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
 };
 const BLACK: Paint = ['#0d0e0f', 0.22, 0, 1];
 export function bodyPaint(c: Color): Paint {
@@ -127,6 +127,37 @@ export const CARS: readonly Car[] = [
       { id: 'wheel', name: 'Wheel', at: [1.475, 0.42, 0.95], span: 2, yaw: 0.35, pitch: 0.08 },
     ],
     from: [{ name: 'KBB', url: 'https://www.kbb.com/dodge/challenger/2023/specs/' }, { name: 'Cars.com', url: 'https://www.cars.com/research/dodge-challenger-2023/specs/434624' }, { name: 'Apex (tire size)', url: 'https://apexwheels.com/gallery/dodge/challenger/widebody/1152' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/dodge/2023/challenger' }],
+  },
+  {
+    id: 'camaro69', kind: 'Classic', brand: 'Chevrolet', name: 'Camaro', years: '1969', about: 'Chrome bumpers, a pointed grille, four slots behind the door and two wide stripes.',
+    file: 'camaro69', axles: [1.3715, -1.3715], hub: 0.322, out: 0.757,
+    start: ['stripe'], paint: { amber: ['#d4700c', 0.2, 0, 1], frame: ['#8b8f92', 0.3, 0.6], caliper: ['#3a3b3d', 0.5, 0.6], chrome: ['#e2e3e5', 0.07, 1] },
+    colors: [
+      { id: 'hugger', name: 'Hugger Orange', color: '#cf3f0c', finish: 'solid' },
+      { id: 'lemans', name: 'LeMans Blue', color: '#0f3a80', finish: 'metallic' },
+      { id: 'daytona', name: 'Daytona Yellow', color: '#e3b50a', finish: 'solid' },
+      { id: 'butternut', name: 'Butternut Yellow', color: '#e3d68c', finish: 'solid' },
+      { id: 'garnet', name: 'Garnet Red', color: '#8e0f16', finish: 'solid' },
+      { id: 'fathom', name: 'Fathom Green', color: '#12382c', finish: 'metallic' },
+      { id: 'cortez', name: 'Cortez Silver', color: '#a3a7aa', finish: 'metallic' },
+      { id: 'dover', name: 'Dover White', color: '#eceae2', finish: 'solid' },
+      { id: 'tuxedo', name: 'Tuxedo Black', color: '#0b0b0c', finish: 'solid' },
+    ],
+    wheels: [
+      { id: 'grey', name: 'Grey spokes, polished lip', file: 'camaro69-wheel', rim: ['#55585c', 0.42, 0.6], lip: ['#dcdde0', 0.1, 1], swatch: '#7d8185' },
+      { id: 'polished', name: 'Polished', file: 'camaro69-wheel', rim: ['#d4d5d8', 0.16, 1], lip: ['#dcdde0', 0.1, 1], swatch: '#d4d5d8' },
+      { id: 'black', name: 'Black spokes, polished lip', file: 'camaro69-wheel', rim: ['#141517', 0.4, 0.2, 1], lip: ['#dcdde0', 0.1, 1], swatch: '#1b1c1e' },
+    ],
+    trims: [{ id: 'stripe', name: 'Stripes', parts: ['stripe'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }],
+    specs: [['Engines', '230 six up to a 427 V8'], ['Power', '140 to 430 hp'], ['Length', '186.0 in'], ['Width', '74.0 in'], ['Height', '51.1 in'], ['Wheelbase', '108.0 in'], ['Track', '59.6 in front, 59.5 in rear'], ['Tires', 'E78x14, or F70x14 on the SS']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.08, 0.52, 0], span: 5.3, yaw: 0.85, pitch: 0.13 },
+      { id: 'side', name: 'Side', at: [-0.1, 0.62, 0], span: 5.6, yaw: 0, pitch: 0.05 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.55, 0], span: 5.2, yaw: -2.3, pitch: 0.17 },
+      { id: 'face', name: 'Grille', at: [2.1, 0.55, 0], span: 2.9, yaw: 1.2, pitch: 0.1 },
+      { id: 'wheel', name: 'Wheel', at: [1.3715, 0.4, 0.85], span: 1.9, yaw: 0.35, pitch: 0.08 },
+    ],
+    from: [{ name: 'Over-Drive', url: 'https://over-drive-magazine.com/2024/03/28/1969-chevrolet-camaro-fact-sheet' }, { name: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Chevrolet_Camaro_(first_generation)' }],
   },
 ];
 

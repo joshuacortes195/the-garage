@@ -12,6 +12,7 @@ from skimage import measure
 # with a shape given, corners lying on it take their direction straight from it, so big panels reflect cleanly
 def skin(block, field, count, blur=0.5, shape=None):
     field = ndimage.gaussian_filter(field.astype(np.float32), blur)
+    count = int(count * 1.25)
     v, f, _, _ = measure.marching_cubes(field, 0.0)
     v, f = v.astype(np.float32), f.astype(np.int32)
     for push in (2, 3, 4, 5, 7):
@@ -70,43 +71,52 @@ def exact(v, n, shape, near=2.0, e=5.0):
     return v, n
 
 
+# puts a new corner in the middle of every edge that cut picks, and rebuilds the triangles around it.
+# gives back the new triangles and which two corners each new one sits between
+def split(f, pairs, back, cut, count):
+    name = np.full(len(pairs), -1)
+    name[cut] = count + np.arange(cut.sum())
+    s = name[back.reshape(-1)].reshape(3, -1).T
+    out = [f[(s < 0).all(axis=1)]]
+    # turn each triangle so its cut edges come first, then there are only three cases
+    k = (s >= 0).sum(axis=1)
+    for i in range(3):
+        r = [i, (i + 1) % 3, (i + 2) % 3]
+        one = (k == 1) & (s[:, i] >= 0)
+        x, y, z = f[one][:, r].T
+        u = s[one][:, i]
+        out += [np.stack([x, u, z], 1), np.stack([u, y, z], 1)]
+        two = (k == 2) & (s[:, r[2]] < 0)
+        x, y, z = f[two][:, r].T
+        u, w = s[two][:, r[0]], s[two][:, r[1]]
+        out += [np.stack([u, y, w], 1), np.stack([x, u, w], 1), np.stack([x, w, z], 1)]
+    three = k == 3
+    x, y, z = f[three].T
+    u, w, o = s[three].T
+    out += [np.stack([x, u, o], 1), np.stack([u, y, w], 1), np.stack([o, w, z], 1), np.stack([u, w, o], 1)]
+    return np.concatenate(out), pairs[cut].T
+
+
+def edges(f):
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+    return np.unique(e, axis=0, return_inverse=True)
+
+
 # cuts long triangles up, so shading and creases don't smear across a whole door. new corners land on the shape
 def finer(p, shape, long=85.0):
     v, n, f = p["pos"], p["nor"], p["tri"]
     for _ in range(7):
-        e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
-        pairs, back = np.unique(e, axis=0, return_inverse=True)
+        pairs, back = edges(f)
         cut = np.linalg.norm(v[pairs[:, 0]] - v[pairs[:, 1]], axis=1) > long
         if not cut.any():
             break
-        name = np.full(len(pairs), -1)
-        name[cut] = len(v) + np.arange(cut.sum())
-        a, b = pairs[cut].T
+        f, (a, b) = split(f, pairs, back, cut, len(v))
         q, m = (v[a] + v[b]) / 2, n[a] + n[b]
         m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-6)
         g, l = slope(q, shape)
         on = (np.abs(shape(Dots(q))) < 4) & ((g / l * m).sum(axis=1) > 0.95)
         q[on] -= (g / l ** 2 * shape(Dots(q))[:, None])[on]
         v, n = np.concatenate([v, q]), np.concatenate([n, np.where(on[:, None], g / l, m)])
-        s = name[back.reshape(-1)].reshape(3, -1).T
-        out = [f[(s < 0).all(axis=1)]]
-        # turn each triangle so its cut edges come first, then there are only three cases
-        k = (s >= 0).sum(axis=1)
-        for i in range(3):
-            r = [i, (i + 1) % 3, (i + 2) % 3]
-            one = (k == 1) & (s[:, i] >= 0)
-            x, y, z = f[one][:, r].T
-            u = s[one][:, i]
-            out += [np.stack([x, u, z], 1), np.stack([u, y, z], 1)]
-            two = (k == 2) & (s[:, r[2]] < 0)
-            x, y, z = f[two][:, r].T
-            u, w = s[two][:, r[0]], s[two][:, r[1]]
-            out += [np.stack([u, y, w], 1), np.stack([x, u, w], 1), np.stack([x, w, z], 1)]
-        three = k == 3
-        x, y, z = f[three].T
-        u, w, o = s[three].T
-        out += [np.stack([x, u, o], 1), np.stack([u, y, w], 1), np.stack([o, w, z], 1), np.stack([u, w, o], 1)]
-        f = np.concatenate(out)
     return {"pos": v, "nor": n, "tri": f}
 
 
@@ -201,43 +211,105 @@ def moved(p, by):
     return {**p, "pos": p["pos"] + np.asarray(by, float)}
 
 
-# soft shading: how crowded the space around every spot is, near and further out, looking at the whole car at once
-def light(parts, step=25.0, ground=0.0):
-    low = np.min([p["pos"].min(axis=0) for p in parts.values()], axis=0) - 600
-    high = np.max([p["pos"].max(axis=0) for p in parts.values()], axis=0) + 600
-    shape = np.ceil((high - low) / step).astype(int) + 1
-    full = np.zeros(shape, np.float32)
-    rng = np.random.default_rng(3)
-    for p in parts.values():
-        a, b, c = (p["pos"][p["tri"][:, k]] for k in range(3))
-        area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
-        # enough dots on every triangle that no cube gets skipped
-        many = np.maximum(1, np.ceil(area / (step * step) * 5)).astype(int)
-        i = np.repeat(np.arange(len(a)), many)
-        u, v = rng.random(len(i)), rng.random(len(i))
-        flip = u + v > 1
-        u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
-        q = a[i] + (b[i] - a[i]) * u[:, None] + (c[i] - a[i]) * v[:, None]
-        full[tuple(((q - low) / step + 0.5).astype(int).T)] = 1
-    # the ground blocks light too, unless it's too far down to matter
-    g = int(np.floor((ground - low[1]) / step + 0.5))
-    if g >= 0:
-        full[:, max(g - 1, 0):g + 1, :] = 1
-    looks = []
-    for far, weight in ((45, 0.55), (110, 0.6), (240, 0.6), (480, 0.5)):
-        s = far * 0.55
-        blur = ndimage.gaussian_filter(full, s / step, mode="constant")
-        # what a lone flat sheet would already give at that distance
-        flat = np.exp(-0.5 * (far / s) ** 2) / (s / step * np.sqrt(2 * np.pi)) * 1.25
-        looks.append((far, weight, blur, flat))
-    for p in parts.values():
-        open_ = np.ones(len(p["pos"]))
-        for far, weight, blur, flat in looks:
-            at = (p["pos"] + p["nor"] * far - low) / step
-            seen = ndimage.map_coordinates(blur, at.T, order=1, mode="constant")
-            open_ *= 1 - weight * np.clip((seen - flat) * 2.6, 0, 1)
-        p["ao"] = np.clip(open_, 0, 1)
+# directions spread evenly over a half ball, more of them straight up, like light falling on a surface
+def fan(count, seed=0):
+    k = np.arange(count) + 0.5
+    r, t = np.sqrt(k / count), k * 2.399963 + seed
+    return np.column_stack([r * np.cos(t), r * np.sin(t), np.sqrt(1 - r * r)]).astype(np.float32)
+
+
+# turns the fan so it points along each direction
+def around(n, d):
+    s = np.where(n[:, 2] >= 0, 1.0, -1.0)
+    a = -1 / (s + n[:, 2])
+    b = n[:, 0] * n[:, 1] * a
+    u = np.column_stack([1 + s * n[:, 0] ** 2 * a, s * b, -s * n[:, 0]])
+    w = np.column_stack([b, s + n[:, 1] ** 2 * a, -n[:, 1]])
+    return (u[:, None] * d[None, :, :1] + w[:, None] * d[None, :, 1:2] + n[:, None] * d[None, :, 2:]).astype(np.float32)
+
+
+# the glass lets light in, so it never blocks
+CLEAR = ("glass", "cover", "beam")
+# how much floor the shadow picture covers, and its size
+SHADE = (3600.0, 2200.0, 720, 440)
+
+
+# real shading: follows rays of light from every spot on the car and counts how many get out.
+# with shadow set, also works out the shadow on the floor and saves it there
+def light(parts, ground=0.0, rays=160, shadow=None):
+    from embreex import rtcore_scene
+    from embreex.mesh_construction import TriangleMesh
+    scene = rtcore_scene.EmbreeScene()
+    TriangleMesh(scene, np.concatenate([p["pos"][p["tri"]] for k, p in parts.items() if k not in CLEAR]).astype(np.float32))
+    lit = None
+    if shadow:
+        lx, lz, w, h = SHADE
+        x, z = np.meshgrid((np.arange(w) + 0.5) / w * 2 * lx - lx, (np.arange(h) + 0.5) / h * 2 * lz - lz)
+        spots = np.column_stack([x.ravel(), np.full(x.size, ground + 0.5), z.ravel()]).astype(np.float32)
+        up = np.zeros_like(spots)
+        up[:, 1] = 1
+        lit = trace(scene, spots, up, fan(rays * 2), None).reshape(h, w)
+        lit = ndimage.gaussian_filter(lit, 1.0)
+        from PIL import Image
+        # it fades to plain floor before the picture ends
+        edge = np.minimum(np.minimum(x + lx, lx - x), np.minimum(z + lz, lz - z)) / 500
+        Image.fromarray(np.uint8(np.round((1 + (lit - 1) * np.clip(edge, 0, 1)) * 255))).save(shadow, optimize=True)
+    def look(v, n):
+        # triangles often share a spot, each one only gets traced once
+        v = v.astype(np.float32)
+        n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        key = np.round(np.column_stack([v * 4, n * 50])).astype(np.int32)
+        _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        return trace(scene, v[first] + n[first].astype(np.float32) * 2.5, n[first], fan(rays), (ground, lit))[back.reshape(-1)]
+    for name, p in parts.items():
+        v, n, f = p["pos"], p["nor"], np.asarray(p["tri"])
+        # a big flat face only has corners at its dark edges, so it gets some in the middle first
+        for _ in range(6):
+            pairs, back = edges(f)
+            cut = np.linalg.norm(v[pairs[:, 0]] - v[pairs[:, 1]], axis=1) > 60
+            if name in ("dark", "carpet", "wheels") or not cut.any():
+                break
+            f, (a, b) = split(f, pairs, back, cut, len(v))
+            m = n[a] + n[b]
+            m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-6)
+            v, n = np.concatenate([v, (v[a] + v[b]) / 2]), np.concatenate([n, m])
+        ao = look(v, n)
+        # where the light changes fast along an edge, add a corner and look again, so shadows don't come out as spikes
+        for _ in range(8):
+            pairs, back = edges(f)
+            cut = (np.abs(ao[pairs[:, 0]] - ao[pairs[:, 1]]) > 0.14) & (np.linalg.norm(v[pairs[:, 0]] - v[pairs[:, 1]], axis=1) > 9)
+            if name in ("dark", "carpet") or not cut.any():
+                break
+            f, (a, b) = split(f, pairs, back, cut, len(v))
+            q, m = (v[a] + v[b]) / 2, n[a] + n[b]
+            m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-6)
+            v, n, ao = np.concatenate([v, q]), np.concatenate([n, m]), np.concatenate([ao, look(q, m)])
+        p.update(pos=v, nor=n, tri=f, ao=ao)
     return parts
+
+
+def trace(scene, at, nor, d, floor, chunk=12000):
+    out = np.zeros(len(at), np.float32)
+    for i in range(0, len(at), chunk):
+        o = np.repeat(at[i:i + chunk], len(d), axis=0)
+        w = around(nor[i:i + chunk], d).reshape(-1, 3)
+        hit = scene.run(o, w, query="DISTANCE")
+        # something far away blocks less than something close
+        seen = np.where(hit > 1e6, 1.0, np.clip((hit - 500) / 3500, 0, 1) ** 1.5)
+        if floor is not None:
+            # rays that reach the floor bring back what the floor bounces, less under the car
+            y = np.where(w[:, 1] < -1e-3, (o[:, 1] - floor[0]) / np.maximum(-w[:, 1], 1e-3), 1e9)
+            down = y < hit
+            bounce = np.full(len(o), 0.9, np.float32)
+            if floor[1] is not None:
+                q = o + w * np.minimum(y, 9e4)[:, None]
+                lx, lz, fw, fh = SHADE
+                a, b = ((q[:, 0] + lx) / 2 / lx * fw).astype(int), ((q[:, 2] + lz) / 2 / lz * fh).astype(int)
+                on = (a >= 0) & (a < fw) & (b >= 0) & (b < fh)
+                bounce[on] = 0.9 * floor[1][b[on], a[on]]
+            seen = np.where(down, bounce, seen)
+        out[i:i + chunk] = seen.reshape(-1, len(d)).mean(axis=1)
+    return out
 
 
 def write(path, parts):

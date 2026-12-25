@@ -3,6 +3,8 @@ import sys
 
 import numpy as np
 
+from bits import mirror, tag
+from inside import cabin as inside, hollow
 from mesh import brick, glue, light, moved, other, pair, skin, spin, write
 from solid import Block, Sheet, both, cut, curve, join, ramp, rod, rounded
 from wheels import barrel, brake, tire, twin
@@ -83,7 +85,7 @@ def panel(outline, holes=(), step=4.0, thick=18, count=15000, solid=body, z=(700
 
 
 # a flat bar lying on the side, with soft edges
-def bar(x0, x1, y, h, out=9, back=6, soft=4, step=2.4, count=900):
+def bar(x0, x1, y, h, out=9, back=6, soft=4, step=2.4, count=3000):
     b = Block((x0 - 5, y - h - 5, 880), (x1 + 5, y + h + 5, 960), step)
     f = both(both(np.maximum(x0 - b.x, b.x - x1), np.abs(b.y - y) - h, 3), np.abs(b.z - half(b.x, b.y) - (out - back) / 2) - (out + back) / 2, soft)
     return skin(b, f, count)
@@ -98,6 +100,10 @@ REAR_ARCH = rounded([(-1960, 380), (-1905, 640), (-1770, 886), (-1230, 902), (-1
 FRONT_ARCH = rounded([(800, 380), (840, 500), (1040, 800), (1150, 868), (1560, 868), (1740, 740), (1880, 380)], [5, 40, 130, 110, 140, 120, 5])
 
 
+# where the cabin starts and ends
+ROOM = {"floor": 640, "belt": 1165, "front": 690, "back": -2070, "back_top": -2070, "wall": 80}
+
+
 def grown(outline, by):
     # pushes an outline outward from its middle, following its own direction
     p = np.asarray(outline)
@@ -109,7 +115,7 @@ def grown(outline, by):
 
 def g63(out):
     parts = {k: [] for k in ("paint", "roof", "gloss", "trim", "glass", "dark", "chrome", "red", "amber", "lamp", "tire", "rim", "disc", "caliper", "rubber", "flare", "plate", "bumper")}
-    add = lambda name, *p: parts[name].extend(p)
+    add = lambda name, *p: parts.setdefault(name, []).extend(p)
 
     # ---- sides ----
     rear_arch, front_arch = S.outline(REAR_ARCH), S.outline(FRONT_ARCH)
@@ -141,6 +147,7 @@ def g63(out):
     wells = np.minimum(np.hypot(b.x + AXLE, b.y - 440), np.hypot(b.x - AXLE, b.y - 420)) - 470
     f = cut(f, np.maximum(wells, 560 - b.z), 10)
     f = both(f, 430 - b.y, 10)
+    f = hollow(f, b, body, **ROOM)
     add("dark", pair(skin(b, f, 9000)))
 
     # windows: tinted glass a little inside the frames, with a rubber edge
@@ -213,7 +220,9 @@ def g63(out):
         add("gloss", moved(spin([(0, -46), (60, -44), (86, -30), (90, -6), (90, -4)], axis=0, sides=72), at))
         add("lamp", moved(spin([(91, -8), (92, 2), (97, 5), (102, 2), (103, -8)], axis=0, sides=72), at))
         add("chrome", moved(spin([(103, -12), (104, 5), (109, 6), (111, 0), (111, -20)], axis=0, sides=72), at))
-        add("chrome", moved(spin([(0, -12), (18, -14), (30, -22), (36, -34), (44, -36), (46, -44)], axis=0, sides=48, crisp=0.7), (at[0], at[1] - 4, at[2])))
+        add("chrome", moved(spin([(24, -30), (30, -22), (36, -34), (44, -36), (46, -44)], axis=0, sides=48, crisp=0.7), (at[0], at[1] - 4, at[2])))
+        add("cover", moved(spin([(0, 13), (34, 12), (66, 9), (92, 5), (102, 2)], axis=0, sides=72, crisp=0.7), at))
+        add("lens", moved(spin([(0, -12), (18, -14), (30, -22), (33, -34)], axis=0, sides=48, crisp=0.7), (at[0], at[1] - 4, at[2])))
         for y in (30, -30):
             b = Block((at[0] - 44, 912 + y - 9, at[2] - 80), (at[0] - 14, 912 + y + 9, at[2] + 80), 2.4)
             add("chrome", skin(b, both(both(np.abs(b.y - 912 - y) - 4, np.abs(b.z - at[2]) - np.sqrt(82 ** 2 - y ** 2) + 6, 2), np.abs(b.x - at[0] + 30) - 8, 2), 500))
@@ -265,6 +274,13 @@ def g63(out):
         g = rod(b.x, b.y, b.z * 0, (x0, y0, 0), (x1, y1, 0), 15, flat=False)
         f = g if f is None else np.minimum(f, g)
     add("trim", pair(skin(b, both(f, np.abs(cabin(b) - 1) - 13, 6), 3000)))
+    side_glass = [S.outline(o) for o in (QUARTER_GLASS, REAR_GLASS, FRONT_GLASS)]
+
+    def holes(q):
+        d = np.min([look(q, S, o) for o in side_glass], axis=0)
+        d = np.minimum(d, seen(q, wind) + np.where(q.x < 250, 500, 0))
+        return np.minimum(d, both(np.maximum(1276 - q.y, q.y - 1776), np.abs(q.z) - 545 + 0.14 * (q.y - 1178), 60) + np.where(q.x > -1900, 500, 0))
+    inside(add, body, holes, **ROOM, hip=(-150, 980, 380), rear=(-930, 990, 1250, 560), wheel=(290, 1195, -380), dash=(470, 1258), wide=930, view=(440, 1735), top=1890)
     # wipers
     for z0 in (-60, 500):
         p, q = np.array([float(shield(1322, z0)) + 26, 1322, z0]), np.array([float(shield(1372, z0 - 420)) + 24, 1372, z0 - 420])
@@ -320,9 +336,9 @@ def g63(out):
     add("paint", {"pos": cover["pos"] * [-1, 1, 1] + spare, "nor": cover["nor"] * [-1, 1, 1], "tri": cover["tri"][:, ::-1]})
     band = spin([(371, 200), (374, 192), (374, 120), (368, 60), (340, 30), (0, 30)], axis=0, sides=120, crisp=0.8)
     add("gloss", {"pos": band["pos"] * [-1, 1, 1] + spare, "nor": band["nor"] * [-1, 1, 1], "tri": band["tri"][:, ::-1]})
-    b = Block((-2475, 1100, -240), (-2450, 1200, 160), 3)
-    f = both(both(np.minimum(np.hypot(b.y - 1150, b.z + 180) - 44, both(np.abs(b.y - 1150) - 38, np.maximum(-180 - b.z, b.z - 130), 3)), np.abs(b.x + 2461) - 6, 2), -9, 0)
-    add("gloss", skin(b, f, 2500))
+    b = Block((-2478, 1100, -240), (-2450, 1200, 160), 3)
+    f = both(both(np.minimum(np.hypot(b.y - 1150, b.z + 180) - 44, both(np.abs(b.y - 1150) - 38, np.maximum(-180 - b.z, b.z - 130), 3)), np.abs(b.x + 2464) - 6, 2), -9, 0)
+    add("gloss", skin(b, f, 6000))
 
     # handles on all the doors
     def handle(x0, x1, y):
@@ -407,9 +423,7 @@ def g63(out):
     add("trim", skin(b, f, 14000))
     b = Block((2200, 470, -350), (2222, 612, 350), 5)
     add("dark", skin(b, both(np.abs(b.x - 2210) - 5, ahead(b, hole) - 4, 1), 500))
-    # a plain plate
-    b = Block((2280, 560, -270), (2312, 684, 270), 2.6)
-    add("plate", skin(b, both(both(np.abs(b.y - 622) - 55, np.abs(b.z) - 258, 6), np.abs(b.x - 2297) - 4, 2), 600))
+    tag(add, 2302, 618, 1)
     # rear bumper: painted ends and a dark step
     b = Block((-2320, 430, 0), (-1880, 712, 1000), 5.0)
     back = -2262 + 0.00012 * b.z ** 2 + 90 * ramp(700, 980, b.z)
@@ -425,21 +439,15 @@ def g63(out):
     add("red", pair(skin(b, both(both(np.abs(b.y - 652) - 9, np.abs(b.z - 690) - 118, 4), np.abs(b.x - bk) - 3, 2), 900)))
     b = Block((-2250, 420, 0), (-1900, 510, 700), 6)
     add("trim", pair(skin(b, both(both(-2225 - b.x, np.abs(b.z) - 640 + 0.8 * (500 - b.y), 20), np.maximum(np.abs(b.y - 470) - 36, b.x + 1930), 14), 1800)))
-    b = Block((-2292, 545, -270), (-2262, 665, 270), 2.6)
-    add("plate", skin(b, both(both(np.abs(b.y - 604) - 55, np.abs(b.z) - 258, 6), np.abs(b.x + 2272) - 4, 2), 600))
+    tag(add, -2277, 604, -1)
 
     # ---- mirrors ----
-    b = Block((560, 1180, 880), (840, 1440, 1200), 3.6)
-    shell = np.sqrt(((b.x - 700) / 88) ** 2 + ((b.y - 1354) / 74) ** 4 + ((b.z - 1072) / 118) ** 4) ** 0.8 - 1
-    shell = both(shell * 70, 634 - b.x + 0.10 * (b.z - 1072), 12)
-    add("gloss", pair(skin(b, shell, 6000)))
-    arm = both(rod(b.x, b.y, b.z, (712, 1300, 1030), (700, 1205, 925), 30, 40, flat=False), np.abs(b.x - 704) - 26, 14)
-    add("trim", pair(skin(b, arm, 1800)))
+    mirror(add, (700, 1354, 1072), (84, 76, 120), foot=(6, -150, -150), color="gloss")
 
     done = {k: glue(*v) for k, v in parts.items() if v}
     # the wheels are in the way of the light too, but they live in their own file so they can be swapped
     done["wheels"] = glue(*[pair(moved(tire(295, 40, 22), (x, 397, 848))) for x in (AXLE, -AXLE)])
-    light(done)
+    light(done, shadow=f"{out}/g63-shade.png")
     del done["wheels"]
     write(f"{out}/g63.glb", done)
 

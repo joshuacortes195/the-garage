@@ -4,6 +4,8 @@ import sys
 import numpy as np
 
 from challenger import line
+from bits import tag
+from inside import cabin, hollow
 from mesh import brick, glue, light, moved, pair, skin, spin, write
 from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
 from wheels import brake, five, tire
@@ -96,10 +98,14 @@ FRONT_ARCH = np.vstack([[(AXLE + 414, 180)], ARCH + [AXLE, 0], [(AXLE - 414, 180
 REAR_ARCH = np.vstack([[(-AXLE + 414, 180)], ARCH * [1, 1] + [-AXLE, 0], [(-AXLE - 414, 180)]])
 
 
+# where the cabin starts and ends
+ROOM = {"floor": 265, "belt": 930, "front": 600, "back": -1140, "back_top": -1540, "wall": 85}
+
+
 def camaro69(out):
     names = ("paint", "roof", "stripe", "gloss", "trim", "glass", "dark", "chrome", "red", "amber", "lens", "plate", "frame")
     parts = {k: [] for k in names}
-    add = lambda name, *p: parts[name].extend(p)
+    add = lambda name, *p: parts.setdefault(name, []).extend(p)
     door, glass_, f_arch, r_arch = (S.outline(o) for o in (DOOR, GLASS, FRONT_ARCH, REAR_ARCH))
     lid = U.outline(rounded([(2070, -640), (2095, 0), (2070, 640), (1300, 716), (720, 716), (640, 640), (700, 0), (640, -640), (720, -716), (1300, -716)], [40, 900, 40, 300, 60, 60, 900, 60, 60, 300]))
     trunk = U.outline(rounded([(-1760, -640), (-1790, 0), (-1760, 640), (-2300, 690), (-2520, 690), (-2520, -690), (-2300, -690)], [60, 900, 60, 200, 4, 4, 200]))
@@ -156,6 +162,7 @@ def camaro69(out):
     f = cut(f, np.maximum(np.minimum(np.hypot(b.x - AXLE, (b.y - HUB)), np.hypot(b.x + AXLE, b.y - HUB)) - 420, 520 - b.z), 10)
     f = cut(f, np.maximum(2050 - b.x, np.abs(b.y - 670) - 130), 5)
     f = both(f, hem(b.x) - 34 - b.y, 10)
+    f = hollow(f, b, body, **ROOM)
     add("dark", pair(skin(b, f, 8000)))
 
     # ---- hood, roof, trunk ----
@@ -184,6 +191,10 @@ def camaro69(out):
         add("glass", skin(b, both(both(f, -f - 14, 1), d - 5, 1), 5000, shape=lambda q: body(q, 9)))
         f = body(b, -3)
         add("chrome", skin(b, both(both(f, -f - 16, 1), np.maximum(d - 8, -d - 9), 5), 9000))
+    holes = lambda q: np.minimum(np.minimum(look(q, glass_), above(q, screen)), above(q, back_glass) + np.where(q.x > -880, 200, 0))
+    cabin(add, body, holes, **ROOM, hip=(-330, 455, 345), rear=(-930, 470, 1080, 440), wheel=(170, 800, -345), dash=(340, 890), wide=900, old=True, seat_wide=500, tall=540, head=False, view=(310, 1178), top=1310)
+    # a thin antenna on the right fender
+    add("chrome", spin([(0, 800), (2.4, 799), (1.6, 790), (2.2, 40), (9, 22), (13, 4), (15, -8)], axis=1, at=(735, float(deck(np.array(735.0), 700.0)) - 14, 700), sides=16))
     # wipers and the vents in front of the glass
     for z0 in (60, 560):
         spots = [np.array([x, 0, z]) for x, z in ((668, z0 - 20), (640, z0 - 230), (612, z0 - 440))]
@@ -254,7 +265,10 @@ def camaro69(out):
     for s in (1, -1):
         at = (2255 - float(point(np.array(576.0))) - 46, 672, s * 576)
         add("chrome", moved(spin([(92, -4), (95, 9), (101, 14), (108, 11), (113, 0), (114, -60)], axis=0, sides=96), at))
-        add("lens", moved(spin([(0, 16), (24, 15), (48, 10.5), (70, 4), (88, -5), (93, -8)], axis=0, sides=72, crisp=0.8), at))
+        # a silver bowl with a bulb in it, behind ribbed glass
+        add("chrome", moved(spin([(0, -52), (20, -50), (48, -40), (72, -24), (90, -8)], axis=0, sides=72, crisp=0.7), at))
+        add("lens", moved(spin([(0, -20), (9, -22), (15, -30), (17, -50)], axis=0, sides=32, crisp=0.7), at))
+        add("beam", moved(spin([(0, 16), (24, 15), (48, 10.5), (70, 4), (88, -5), (93, -8)], axis=0, sides=72, crisp=0.8), at))
     # bumper: a slim chrome blade that wraps the corners
     b = Block((1960, 455, 0), (2350, 580, 930), 4)
     lead = 2300 - point(b.z) - 0.0016 * (b.y - 515) ** 2
@@ -268,7 +282,7 @@ def camaro69(out):
         at = (x, 436, s * 305)
         add("paint", moved(spin([(54, 6), (58, 14), (64, 12), (68, 0), (70, -60)], axis=0, sides=64), at))
         add("lens", moved(spin([(0, 13), (30, 11), (50, 5), (55, 0)], axis=0, sides=48), at))
-    add("plate", skin(b := Block((2160, 350, -160), (2230, 470, 160), 3), both(both(np.abs(b.y - 410) - 52, np.abs(b.z) - 152, 6), np.abs(b.x - 2204) - 4, 2), 900))
+    tag(add, 2206, 410, 1)
     # side markers
     b = Block((1960, 595, 800), (2110, 660, 960), 2.8)
     f = body(b, -3)
@@ -303,7 +317,7 @@ def camaro69(out):
     b = Block((-2540, 425, 225), (-2380, 625, 285), 3)
     f = rod(b.x, b.y, b.z, (-2502, 596, 255), (-2440, 452, 255), 17, 15, flat=False)
     add("chrome", pair(skin(b, f, 1500)))
-    add("plate", skin(b := Block((-2470, 420, -165), (-2380, 545, 165), 3), both(both(np.abs(b.y - 480) - 52, np.abs(b.z) - 152, 6), np.abs(b.x - TAIL(b.y) + 6) - 4, 2), 900))
+    tag(add, float(TAIL(np.array(480.0))) - 10, 480, -1)
     for s in (1, -1):
         add("chrome", moved({**(p := spin([(24, -90), (25, -8), (29, 0), (31, -4), (31, -160)], axis=0, sides=40)), "pos": p["pos"] * [-1, 1, 1], "nor": p["nor"] * [-1, 1, 1], "tri": p["tri"][:, ::-1]}, (-2250, 336, s * 560)))
 
@@ -325,6 +339,8 @@ def camaro69(out):
     f = both(np.sqrt((b.y - 1036) ** 2 + ((b.z - 930) / 1.18) ** 2) - 56, np.abs(b.x - 372 + 0.004 * ((b.y - 1036) ** 2 + (b.z - 930) ** 2)) - 15, 14)
     f = join(f, rod(b.x, b.y, b.z, (400, 936, 790), (380, 1000, 890), 11, 9, flat=False), 10)
     add("chrome", pair(skin(b, f, 4000)))
+    b = Block((350, 980, 870), (366, 1092, 990), 2.6)
+    add("mirror", pair(skin(b, both(np.sqrt((b.y - 1036) ** 2 + ((b.z - 930) / 1.18) ** 2) - 48, np.abs(b.x - 357 + 0.004 * ((b.y - 1036) ** 2 + (b.z - 930) ** 2)) - 1.5, 1), 900)))
     # floor and axles
     b = Block((-2100, 190, 0), (2050, 330, 760), 14)
     f = both(both(np.abs(b.x) - 1840, b.z - 640, 40), np.abs(b.y - 268) - 44, 24)
@@ -334,7 +350,7 @@ def camaro69(out):
     done = {k: glue(*v) for k, v in parts.items() if v}
     rubber = tire(225, 60, 15)
     done["wheels"] = glue(*[pair(moved(rubber, (x, HUB, TRACK))) for x in (AXLE, -AXLE)])
-    light(done)
+    light(done, shadow=f"{out}/camaro69-shade.png")
     del done["wheels"]
     write(f"{out}/camaro69.glb", done)
     spokes, lip = five(15, 7, 96)

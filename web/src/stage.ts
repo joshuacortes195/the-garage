@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { paintsOf, type Build, type Paint, type View } from './catalog.ts';
+import { STUFF, paintsOf, type Build, type Paint, type View } from './catalog.ts';
+import { openRoom, type Room } from './room.ts';
+import { made, plateWords, tireWords } from './surface.ts';
 
-// the garage: a bright room with light panels on the ceiling, a smooth floor, one car, and a camera that glides around it
+// the garage: a real shop around one car, and a camera that glides around it
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = new Map<string, Promise<THREE.Group>>();
@@ -12,9 +14,20 @@ function load(name: string): Promise<THREE.Group> {
   let found = files.get(name);
   if (!found) {
     found = loader.loadAsync(`./models/${name}.glb`).then(({ scene }) => {
-      // the part's name rides on its material, then the page paints it
-      scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.name = (o.material as THREE.Material).name; o.material = new THREE.MeshPhysicalMaterial({ vertexColors: true }); } });
-      return scene;
+      const done = new THREE.Group(), parts: THREE.Mesh[] = [];
+      scene.updateMatrixWorld(true);
+      scene.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+      for (const o of parts) {
+        // the part's name rides on its material
+        const part = (o.material as THREE.Material).name, stuff = STUFF[part] ?? 'plain';
+        const look: Look = { flake: { value: 0 }, tint: { value: part === 'cover' ? 0.03 : part === 'beam' ? 0.16 : 0.3 }, ring: { value: new THREE.Vector2(0.2, 0.35) }, words: { value: new THREE.Texture() } };
+        const m = new THREE.Mesh(metres(o.geometry, o.matrixWorld), made(stuff, look));
+        m.userData.look = look;
+        m.name = part;
+        if (stuff === 'glass' || stuff === 'ribbed') m.renderOrder = 2;
+        done.add(m);
+      }
+      return done;
     });
     found.catch(() => files.delete(name));
     files.set(name, found);
@@ -22,42 +35,27 @@ function load(name: string): Promise<THREE.Group> {
   return found;
 }
 
-const FLOOR = new THREE.Color('#b9b6af');
-// draws the lights once and turns them into the picture the paint reflects
-function bakeRoom(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const room = new THREE.Scene();
-  room.background = new THREE.Color(0.52, 0.52, 0.51);
-  const card = (x: number, y: number, z: number, w: number, h: number, power: number, soft = 1, flat = false) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { power: { value: power }, soft: { value: soft } },
-      vertexShader: 'varying vec2 u; void main() { u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 u; uniform float power, soft; void main() { vec2 e = smoothstep(vec2(1.0), vec2(1.0 - 0.35 * soft), abs(u)); gl_FragColor = vec4(vec3(power * e.x * e.y), 1.0); }',
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-    m.position.set(x, y, z);
-    if (flat) m.rotation.x = Math.PI / 2; else m.lookAt(0, 0.5, 0);
-    room.add(m);
-  };
-  // long panels on the ceiling running front to back, then softer ones on the walls
-  for (const z of [-4.2, 0, 4.2]) card(0, 6, z, 15, 1.5, 9, 0.5, true);
-  card(0, 3.2, 11, 20, 3.4, 1.5, 2); card(0, 3.2, -11, 20, 3.4, 1.5, 2); card(12, 3, 0, 9, 4, 2.2, 1.6); card(-12, 3, 0, 9, 4, 2.2, 1.6);
-  // the floor, and the darker line where the walls meet it
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.30, 0.295, 0.28) }));
-  ground.position.y = -1.2;
-  room.add(ground);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const tex = pmrem.fromScene(room, 0, 0.1, 100, { size: 1024 }).texture;
-  pmrem.dispose();
-  room.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
-  return tex;
+// spots come packed small. this puts them back in real metres, so grain and flakes come out the right size
+function metres(from: THREE.BufferGeometry, by: THREE.Matrix4): THREE.BufferGeometry {
+  const old = from.attributes.position, spots = new Float32Array(old.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < old.count; i++) v.fromBufferAttribute(old, i).applyMatrix4(by).toArray(spots, i * 3);
+  const g = from.clone();
+  g.setAttribute('position', new THREE.BufferAttribute(spots, 3));
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
 }
+// the soft shadow under each car, worked out ahead of time. it covers this much floor
+const SHADE = [0, 0, 3.6, 2.2] as const;
 
 export class Stage {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(26, 1, 0.05, 80);
   private readonly holder = new THREE.Group();
-  private readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private readonly room: Promise<Room>;
+  private dome: Room['dome'] | null = null;
+  private readonly shades = new Map<string, THREE.Texture>();
+  private readonly words = new Map<string, THREE.Texture>();
   private wanted = '';
   private readonly at = new THREE.Vector3(0, 0.9, 0);
   private readonly wantAt = new THREE.Vector3(0, 0.9, 0);
@@ -67,35 +65,18 @@ export class Stage {
   // how much of the top and bottom of the screen the controls cover
   private covered: [number, number] = [0, 0];
   private last = 0; private frame = 0;
+  // frames still to draw before it can rest, and how sharp it draws while moving
+  private wake = 9; private sharp = 1; private slow = 0; private size = '';
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.scene.environment = bakeRoom(this.renderer);
-    // the floor is a big disc that fades into the page, darker under the car and its tires
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      uniforms: { box: { value: new THREE.Vector4(0, 0, 2.4, 0.95) }, axles: { value: new THREE.Vector3(1.4, -1.4, 0.85) }, tone: { value: FLOOR } },
-      vertexShader: 'varying vec2 p; void main() { vec4 w = modelMatrix * vec4(position, 1.0); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `varying vec2 p; uniform vec4 box; uniform vec3 axles, tone;
-        float slab(vec2 q, vec2 h, float r) { vec2 d = abs(q) - h; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
-        void main() {
-          float d = slab(p - box.xy, box.zw - 0.35, 0.3);
-          float dark = 0.86 * smoothstep(0.75, -0.55, d);
-          // each tire presses its own small dark patch into the floor
-          for (int i = 0; i < 4; i++) {
-            vec2 c = vec2(i < 2 ? axles.x : axles.y, (i == 0 || i == 2) ? axles.z : -axles.z);
-            dark = max(dark, 0.95 * smoothstep(0.22, -0.05, slab(p - c, vec2(0.09, 0.11), 0.03)));
-          }
-          float edge = smoothstep(9.0, 2.5, length(p));
-          gl_FragColor = vec4(tone * (1.0 - dark) , max(dark, 0.55 * edge));
-          #include <colorspace_fragment>
-        }`,
-    }));
-    this.shadow.scale.set(20, 1, 20);
-    this.scene.add(this.shadow, this.holder);
+    this.renderer.toneMappingExposure = 1.35;
+    this.scene.add(this.holder);
+    this.room = openRoom(this.renderer).then((r) => { this.scene.environment = r.light; this.dome = r.dome; this.scene.add(r.dome); this.wake = 9; return r; });
+    this.room.catch(() => {});
     this.listen();
     this.frame = requestAnimationFrame(this.tick);
   }
@@ -105,9 +86,10 @@ export class Stage {
     const { car, wheel, paint } = paintsOf(build);
     const key = this.wanted = JSON.stringify(build);
     try {
-      const [body, one] = await Promise.all([load(car.file), load(wheel.file)]);
+      const [body, one, shade, room] = await Promise.all([load(car.file), load(wheel.file), this.shade(car.file), this.room]);
       if (this.wanted !== key) return true;
       this.holder.clear();
+      this.wake = 9;
       this.holder.add(body);
       for (const x of car.axles) for (const side of [1, -1]) {
         const w = one.clone();
@@ -122,13 +104,34 @@ export class Stage {
         w.rotation.y = -Math.PI / 2;
         this.holder.add(w);
       }
-      for (const group of [body, one]) group.traverse((o) => { if (o instanceof THREE.Mesh) dress(o.material as THREE.MeshPhysicalMaterial, paint[o.name], o.name); });
-      const box = new THREE.Box3().setFromObject(body);
-      const u = this.shadow.material.uniforms;
-      (u.box.value as THREE.Vector4).set((box.min.x + box.max.x) / 2, 0, (box.max.x - box.min.x) / 2, (box.max.z - box.min.z) / 2);
-      (u.axles.value as THREE.Vector3).set(car.axles[0], car.axles[1], car.out);
+      for (const group of [body, one]) for (const o of group.children) dress(o as THREE.Mesh, paint[o.name]);
+      // the size on the side of the tire, stretched between the rim and the tread
+      for (const o of one.children) if (o.name === 'tire') {
+        const u = lookOf(o), g = (o as THREE.Mesh).geometry.boundingBox!;
+        if (!this.words.has(car.tire)) this.words.set(car.tire, tireWords(car.tire));
+        u.words!.value = this.words.get(car.tire)!;
+        u.ring!.value.set(car.bead, g.max.x);
+      }
+      // its word goes on both plates, wherever they sit
+      for (const o of body.children) if (o.name === 'plate') {
+        const u = lookOf(o), p = (o as THREE.Mesh).geometry.attributes.position, tall = [9, -9, 9, -9];
+        for (let i = 0; i < p.count; i++) { const k = p.getX(i) > 0 ? 0 : 2, y = p.getY(i); tall[k] = Math.min(tall[k], y); tall[k + 1] = Math.max(tall[k + 1], y); }
+        if (!this.words.has(car.plate)) this.words.set(car.plate, plateWords(car.plate));
+        u.words!.value = this.words.get(car.plate)!;
+        u.ring!.value.set((tall[0] + tall[1]) / 2, (tall[2] + tall[3]) / 2);
+      }
+      const u = room.dome.material.uniforms;
+      u.shade.value = shade; u.shaded.value = 1;
+      u.box.value.set(...SHADE);
       return true;
     } catch { return false; }
+  }
+
+  private async shade(name: string): Promise<THREE.Texture> {
+    const t = this.shades.get(name) ?? await new THREE.TextureLoader().loadAsync(`./models/${name}-shade.png`);
+    t.flipY = false;
+    this.shades.set(name, t);
+    return t;
   }
 
   // glides to a spot. jump goes there right away
@@ -146,7 +149,7 @@ export class Stage {
     this.wantPitch = Math.min(1.3, Math.max(0.015, this.wantPitch + dy * 0.005));
   }
   zoom(k: number) { this.wantSpan = Math.min(9, Math.max(0.8, this.wantSpan * k)); }
-  setCovered(top: number, bottom: number) { this.covered = [top, bottom]; }
+  setCovered(top: number, bottom: number) { this.covered = [top, bottom]; this.wake = 9; }
 
   private listen() {
     const { canvas } = this;
@@ -186,8 +189,18 @@ export class Stage {
     this.last = now;
     const { canvas, camera, renderer } = this, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const dots = Math.min(devicePixelRatio, 2);
-    if (canvas.width !== Math.floor(w * dots) || canvas.height !== Math.floor(h * dots)) { renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
+    // still gliding, or something just changed. otherwise the picture on screen is already right
+    const far = Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) + this.at.distanceTo(this.wantAt), moving = far > 0.0012;
+    if (moving) {
+      this.wake = 3;
+      // a slow machine draws fewer dots while things move
+      this.slow = dt > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 1);
+      if (this.slow > 8 && this.sharp > 0.5) { this.sharp -= 0.125; this.slow = 0; }
+    } else this.slow = 0;
+    const full = Math.min(devicePixelRatio, 2), dots = moving ? Math.max(0.9, full * this.sharp) : full, size = `${w} ${h} ${dots}`;
+    if (size !== this.size) { this.size = size; this.wake = Math.max(this.wake, 1); renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
+    if (this.wake <= 0) return;
+    this.wake--;
     const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.16);
     this.at.lerp(this.wantAt, k);
     this.span += (this.wantSpan - this.span) * k;
@@ -200,26 +213,34 @@ export class Stage {
     camera.lookAt(this.at);
     camera.aspect = aspect;
     camera.setViewOffset(1000 * aspect, 1000, 0, (bottom - top) * 500, 1000 * aspect, 1000);
+    if (this.dome) this.dome.material.uniforms.pixel.value = (camera.fov * Math.PI) / 180 / canvas.height;
     renderer.render(this.scene, camera);
   };
 
   dispose() {
     cancelAnimationFrame(this.frame);
     for (const f of this.tidy) f();
-    this.scene.environment?.dispose();
+    void this.room.then((r) => r.dispose(), () => {});
+    for (const t of [...this.shades.values(), ...this.words.values()]) t.dispose();
     this.renderer.dispose();
   }
 }
 
-function dress(m: THREE.MeshPhysicalMaterial, p: Paint | undefined, name: string) {
+type Look = Parameters<typeof made>[1];
+const lookOf = (o: THREE.Object3D) => (o as THREE.Mesh).userData.look as Look;
+function dress(o: THREE.Mesh, p: Paint | undefined) {
+  const m = o.material as THREE.MeshPhysicalMaterial, name = o.name;
   const [color, rough, metal, coat = 0] = p ?? ['#808080', 0.5, 0];
   m.color.set(color);
   m.roughness = rough;
   m.metalness = metal;
   m.clearcoat = coat;
-  m.clearcoatRoughness = 0.025;
+  m.clearcoatRoughness = 0.02;
+  lookOf(o).flake.value = metal > 0.3 && metal < 0.9 ? 1 : 0;
   // plain paint only shines through its clear coat, so the color stays deep
   m.specularIntensity = coat && !metal ? 0.2 : 1;
-  if (name === 'lamp') { m.emissive.set('#ffffff'); m.emissiveIntensity = 1.4; }
+  if (name === 'lamp') { m.emissive.set('#ffffff'); m.emissiveIntensity = 0.5; }
+  if (name === 'gauge') { m.emissive.set('#c9d6e6'); m.emissiveIntensity = 0.12; }
+  if (name === 'screen') { m.emissive.set('#3b6ea8'); m.emissiveIntensity = 0.35; }
   if (name === 'red') { m.emissive.set('#5a0008'); m.emissiveIntensity = 0.7; }
 }

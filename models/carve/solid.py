@@ -1,12 +1,19 @@
 # carves shapes out of a block of tiny cubes. every shape is a function that's negative inside and positive outside, in millimetres,
 # so parts can melt into each other with a real fillet the way forged and cast metal does
+import os
+
 import numpy as np
 from scipy import ndimage
+
+
+# how much finer to carve than the sizes written in the car files. under one is finer and slower
+FINE = float(os.environ.get("FINE", "0.72"))
 
 
 class Block:
     # the block of space a part gets carved from. low and high are its corners, step is how fine the cubes are
     def __init__(self, low, high, step):
+        step = step * FINE if step < 7 else step
         self.low, self.step = np.asarray(low, np.float32), float(step)
         self.shape = tuple(int(np.ceil((b - a) / step)) + 1 for a, b in zip(low, high))
         self.line = [self.low[i] + np.arange(n, dtype=np.float32) * self.step for i, n in enumerate(self.shape)]

@@ -1,3 +1,5 @@
+import type { Stuff } from './surface.ts';
+
 // every car in the garage, with the numbers that are published for it and the page they came from
 
 // how a named part gets painted: color, how rough, how much like metal, and a clear coat on top or not
@@ -14,6 +16,10 @@ export type Car = {
   file: string;
   // where the wheels go: how far the axles are from the middle, how high, and how far out
   axles: readonly [front: number, rear: number]; hub: number; out: number;
+  // the size on its tires, and how far out their inner edge is
+  tire: string; bead: number;
+  // the word on its plates
+  plate: string;
   // the wheel on the back door, if there's one you can see
   spare?: readonly [x: number, y: number, z: number];
   // paint that's different on this car, and what black means for its trims
@@ -25,21 +31,29 @@ export type Car = {
   from: readonly { name: string; url: string }[];
 };
 
+// what each part is made of, which decides its grain
+export const STUFF: Record<string, Stuff> = {
+  paint: 'paint', roof: 'paint', hood: 'paint', wing: 'paint', stripe: 'paint', flare: 'paint', bumper: 'paint', door: 'paint',
+  trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', lip: 'metal', rim: 'paint',
+  red: 'lens', lamp: 'lens', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
+};
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
-  gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#17181a', 0.62, 0], glass: ['#0b0e10', 0.03, 0.2], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
-  red: ['#c00a16', 0.18, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#19191a', 0.86, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
+  gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#242528', 0.6, 0], glass: ['#0b0e10', 0.02, 0], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
+  red: ['#c00a16', 0.18, 0, 1], deep: ['#3d0206', 0.2, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#2b2b2c', 0.78, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
+  // the inside
+  seat: ['#1f2022', 0.5, 0], dash: ['#232427', 0.62, 0], carpet: ['#17181a', 0.95, 0], liner: ['#6a6965', 0.95, 0], gauge: ['#0a0a0b', 0.3, 0], screen: ['#0c1016', 0.08, 0], mirror: ['#d8dadc', 0.03, 1], cover: ['#ffffff', 0.02, 0], beam: ['#ffffff', 0.05, 0],
 };
 const BLACK: Paint = ['#0d0e0f', 0.22, 0, 1];
 export function bodyPaint(c: Color): Paint {
   if (c.finish === 'matte') return [c.color, 0.42, 0.35, 0];
-  return c.finish === 'metallic' ? [c.color, 0.38, 0.55, 1] : [c.color, 0.42, 0, 1];
+  return c.finish === 'metallic' ? [c.color, 0.34, 0.78, 1] : [c.color, 0.42, 0, 1];
 }
 
 export const CARS: readonly Car[] = [
   {
     id: 'g63', kind: 'SUV', brand: 'Mercedes-AMG', name: 'G 63', years: '2025 on', about: 'A box on wheels with 577 horsepower, round lights and a spare on the back door.',
-    file: 'g63', axles: [1.445, -1.445], hub: 0.397, out: 0.848,
+    file: 'g63', axles: [1.445, -1.445], hub: 0.397, out: 0.848, tire: '295/40 R22', bead: 0.279, plate: 'G 63',
     colors: [
       { id: 'silver', name: 'Iridium Silver', color: '#a9adb1', finish: 'metallic' },
       { id: 'black', name: 'Obsidian Black', color: '#0c0d0f', finish: 'metallic' },
@@ -67,7 +81,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'wrangler', kind: 'Off-road', brand: 'Jeep', name: 'Wrangler Rubicon', years: '2026, 2 door', about: 'Seven slots, big tires, and panels that bolt on from the outside.',
-    file: 'wrangler', axles: [1.2295, -1.2295], hub: 0.412, out: 0.799, spare: [-2.106, 1.045, 0],
+    file: 'wrangler', axles: [1.2295, -1.2295], hub: 0.412, out: 0.799, tire: 'LT285/70 R17', bead: 0.216, plate: 'RUBICON', spare: [-2.106, 1.045, 0],
     // bare textured plastic, not gloss
     black: ['#1a1b1c', 0.62, 0], paint: { amber: ['#d4700c', 0.2, 0, 1], trim: ['#151617', 0.66, 0], gloss: ['#0c0d0e', 0.2, 0, 1] },
     colors: [
@@ -99,7 +113,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'challenger', kind: 'Muscle', brand: 'Dodge', name: 'Challenger Hellcat', years: '2023, Widebody', about: 'A long hood with two scoops, four round lights and flares over wide tires.',
-    file: 'challenger', axles: [1.475, -1.475], hub: 0.361, out: 0.846,
+    file: 'challenger', axles: [1.475, -1.475], hub: 0.361, out: 0.846, tire: '305/35 ZR20', bead: 0.254, plate: 'HELLCAT',
     black: ['#121314', 0.5, 0.1], start: ['wing'], paint: { amber: ['#d4700c', 0.2, 0, 1], trim: ['#17181a', 0.55, 0] },
     colors: [
       { id: 'mango', name: 'Go Mango', color: '#d4500c', finish: 'metallic' },
@@ -130,7 +144,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'camaro69', kind: 'Classic', brand: 'Chevrolet', name: 'Camaro', years: '1969', about: 'Chrome bumpers, a pointed grille, four slots behind the door and two wide stripes.',
-    file: 'camaro69', axles: [1.3715, -1.3715], hub: 0.322, out: 0.757,
+    file: 'camaro69', axles: [1.3715, -1.3715], hub: 0.322, out: 0.757, tire: 'P225/60 R15', bead: 0.191, plate: 'CAMARO',
     start: ['stripe'], paint: { amber: ['#d4700c', 0.2, 0, 1], frame: ['#8b8f92', 0.3, 0.6], caliper: ['#3a3b3d', 0.5, 0.6], chrome: ['#e2e3e5', 0.07, 1] },
     colors: [
       { id: 'hugger', name: 'Hugger Orange', color: '#cf3f0c', finish: 'solid' },

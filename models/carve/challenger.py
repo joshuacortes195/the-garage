@@ -5,6 +5,8 @@ import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 
+from bits import cup, handle, mirror, tag
+from inside import cabin, hollow
 from mesh import glue, light, moved, pair, skin, spin, write
 from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
 from wheels import barrel, brake, tire, twin
@@ -118,17 +120,24 @@ FRONT_BAND = band(AXLE, 500, 84, -10)
 REAR_BAND = band(-AXLE, 536, 24, 40)[::1]
 
 
+# where the cabin starts and ends
+ROOM = {"floor": 290, "belt": 950, "front": 890, "back": -1230, "back_top": -1640, "wall": 100}
+
+
 def challenger(out):
-    names = ("paint", "roof", "hood", "wing", "gloss", "trim", "glass", "dark", "chrome", "red", "amber", "lamp", "rubber", "plate", "frame")
+    names = ("paint", "roof", "hood", "wing", "gloss", "trim", "glass", "dark", "chrome", "red", "amber", "lamp", "rubber", "plate", "frame", "seat", "dash", "carpet", "liner", "gauge", "screen", "mirror", "cover")
     parts = {k: [] for k in names}
-    add = lambda name, *p: parts[name].extend(p)
+    add = lambda name, *p: parts.setdefault(name, []).extend(p)
     door, glass_, f_open, r_open = (S.outline(o) for o in (DOOR, GLASS, FRONT_OPEN, REAR_OPEN))
 
     # ---- sides ----
     b = Block((-620, 240, 700), (830, 1010, 960), 4.0)
     f = both(shell(b), look(b, door) + GAP, 5)
     f = cut(f, look(b, glass_), 5)
-    add("paint", pair(skin(b, f, 16000, shape=body)))
+    # the scoop behind the handle, with its own back wall
+    scoop = cup(b, half, -443, 894)
+    f = join(cut(f, scoop, 4), both(both(scoop - 5, -scoop, 1), b.z - half(b.x, b.y) + 1, 1), 1)
+    add("paint", pair(skin(b, f, 18000, shape=body)))
     # front fender, between the door, the hood and the bumper
     fender = S.outline(rounded([(817, 254), (817, 862), (692, 962), (700, 1040), (2120, 1040), (2120, 480), (1900, 254)], [4, 90, 60, 4, 4, 4, 4]))
     lid = U.outline(rounded([(2196, -790), (2212, 0), (2196, 790), (1750, 838), (980, 826), (860, 700), (985, 0), (860, -700), (980, -826), (1750, -838)], [60, 900, 60, 200, 80, 40, 600, 40, 80, 200]))
@@ -180,7 +189,8 @@ def challenger(out):
     # room for the grille and the tail lights
     f = cut(f, np.maximum(2130 - b.x, np.abs(b.y - 700) - 110), 5)
     f = both(f, 220 - b.y, 10)
-    add("dark", pair(skin(b, f, 9000)))
+    f = hollow(f, b, body, **ROOM)
+    add("dark", pair(skin(b, f, 12000)))
 
     # ---- hood, roof and trunk ----
     b = Block((850, 780, -860), (2220, 1050, 860), 5.0)
@@ -224,6 +234,8 @@ def challenger(out):
         add("glass", skin(b, both(both(f, -f - 14, 1), d - 5, 1), n, shape=lambda q: body(q, 10)))
         f = body(b, 3)
         add("rubber", skin(b, both(both(f, -f - 10, 1), np.maximum(d - 6, -d - 26), 4), n, shape=lambda q: body(q, 3)))
+    holes = lambda q: np.minimum(np.minimum(look(q, glass_), above(q, screen)), above(q, back_glass) + np.where(q.x > -860, 200, 0))
+    cabin(add, body, holes, **ROOM, hip=(-250, 520, 365), rear=(-1010, 540, 1120), wheel=(300, 865, -365), dash=(500, 935), wide=900, view=(395, 1225), top=1450)
     # cowl and wipers
     b = Block((820, 930, -760), (1100, 1040, 760), 4)
     f = body(b, 12)
@@ -280,11 +292,14 @@ def challenger(out):
     for z, r in ((772, 80), (596, 74)):
         x = float(NOSE(np.array(712.0))) - 0.00019 * z ** 2 - 52
         at = (x, 712, z)
-        add("gloss", pair(moved(spin([(r - 14, 10), (r + 6, 14), (r + 12, 8), (r + 13, -50)], axis=0, sides=72), at)))
-        add("lamp", pair(moved(spin([(r - 22, -10), (r - 20, 2), (r - 9, 6), (r - 7, -8)], axis=0, sides=72), at)))
-        add("chrome", pair(moved(spin([(r - 38, -40), (r - 30, -22), (r - 22, -12)], axis=0, sides=60), at)))
-        add("dark", pair(moved(spin([(0, -42), (r - 36, -42)], axis=0, sides=40), at)))
-        add("chrome" if z > 700 else "gloss", pair(moved(spin([(0, -16), (16, -18), (27, -26), (32, -40)], axis=0, sides=40, crisp=0.7), at)))
+        add("gloss", pair(moved(spin([(r - 9, 6), (r + 4, 14), (r + 10, 10), (r + 13, 0), (r + 13, -50)], axis=0, sides=96), at)))
+        # a stepped dark bowl, the light ring, then a bright ring around the projector
+        add("gloss", pair(moved(spin([(r - 19, -12), (r - 25, -18), (r - 27, -26), (r - 32, -28), (r - 33, -36), (r - 38, -38), (r - 39, -48)], axis=0, sides=96, crisp=0.9), at)))
+        add("lamp", pair(moved(spin([(r - 19, -12), (r - 18, -3), (r - 14, 1), (r - 11, -2), (r - 10, -14)], axis=0, sides=96), at)))
+        add("chrome", pair(moved(spin([(30, -44), (31, -26), (34, -22), (37, -24), (39, -48)], axis=0, sides=72), at)))
+        add("lens", pair(moved(spin([(0, -16), (10, -17), (20, -21), (27, -28), (30, -38)], axis=0, sides=48, crisp=0.7), at)))
+        add("chrome" if z < 700 else "gloss", pair(moved(spin([(r - 39, -48), (30, -50)], axis=0, sides=48), at)))
+        add("cover", pair(moved(spin([(0, 17), (24, 16), (46, 13), (r - 14, 8), (r - 8, 4)], axis=0, sides=72, crisp=0.7), at)))
     # chin
     b = Block((1700, 150, 0), (2400, 262, 1010), 4.5)
     reach = 2352 - 0.00016 * b.z ** 2 - 40 * ramp(200, 245, b.y)
@@ -296,7 +311,7 @@ def challenger(out):
     b = Block((1960, 440, 700), (2200, 500, 960), 3)
     f = body(b, -3)
     add("amber", pair(skin(b, both(both(f, -f - 8, 1), both(np.abs(b.y - 470) - 13, np.abs(b.x - 2085) - 74, 8), 2), 1500)))
-    add("plate", skin(b := Block((2320, 470, -272), (2352, 590, 272), 3), both(both(np.abs(b.y - 530) - 52, np.abs(b.z) - 260, 6), np.abs(b.x - 2338 + 0.00010 * b.z ** 2) - 4, 2), 900))
+    tag(add, 2339, 525, 1)
 
     # ---- tail ----
     panel = F.outline(rounded([(-858, 936), (858, 936), (876, 722), (-876, 722)], [70, 70, 60, 60]))
@@ -320,7 +335,7 @@ def challenger(out):
         inner = both(np.abs(b.y - 832) - 24, np.maximum(z0 + (30 if z0 < 400 else 4) - b.z, b.z - z1 + (34 if z1 > 700 else 4)), 10)
         add("red", pair(skin(b, both(both(q, -q - 12, 1), np.maximum(d, -inner), 4), 5000)))
         q = body(b, 7)
-        add("frame", pair(skin(b, both(both(q, -q - 6, 1), inner - 2, 2), 1200)))
+        add("deep", pair(skin(b, both(both(q, -q - 6, 1), inner - 2, 2), 1200)))
     # the black lower part, with red markers and two wide tips
     b = Block((-2660, 205, -900), (-2050, 460, 900), 5)
     f = both(body(b, 4), 238 - b.y, 24)
@@ -335,7 +350,7 @@ def challenger(out):
         pipe = both(np.abs(b.y - 252) - 32, np.abs(b.z - s * 556) - 112, 34)
         f = both(cut(pipe, np.maximum(pipe + 5, b.x + 2480), 1), np.maximum(-2566 - b.x, b.x + 2390), 3)
         add("chrome", skin(b, f, 3000))
-    add("plate", skin(b := Block((-2706, 425, -272), (-2640, 545, 272), 3), both(both(np.abs(b.y - 484) - 52, np.abs(b.z) - 260, 6), np.abs(b.x - TAIL(b.y) - 14) - 4, 2), 900))
+    tag(add, float(TAIL(np.array(484.0))) - 6, 484, -1)
     # side markers at the back
     b = Block((-2480, 520, 780), (-2220, 575, 960), 3)
     f = body(b, -3)
@@ -349,11 +364,7 @@ def challenger(out):
     add("wing", pair(skin(b, f, 8000)))
 
     # ---- small things ----
-    b = Block((-550, 860, 840), (-330, 925, 980), 2.6)
-    w = half(b.x, b.y)
-    f = both(both(np.abs(b.y - 894) - 14, np.abs(b.z - w - 26) - 10, 8), np.abs(b.x + 443) - 84, 8)
-    f = np.minimum(f, both(both(np.minimum(np.abs(b.x + 510) - 18, np.abs(b.x + 376) - 18), np.abs(b.y - 894) - 15, 6), np.maximum(w - 3 - b.z, b.z - w - 32), 5))
-    add("paint", pair(skin(b, f, 3500)))
+    handle(add, half, -443, 894)
     # race car fuel cap, only on the left
     cap = spin([(0, 10), (52, 11), (56, 8), (60, 14), (74, 13), (79, 4), (79, -20)], axis=2, sides=72, crisp=0.8)
     lean = np.radians(-24)
@@ -363,13 +374,7 @@ def challenger(out):
     cap = {"pos": (p + [-1560, 1000, float(half(np.array(-1560.0), np.array(1000.0))) - 2]) * [1, 1, -1], "nor": n * [1, 1, -1], "tri": cap["tri"][:, ::-1]}
     add("gloss", cap)
     # mirrors
-    b = Block((500, 970, 750), (720, 1180, 1100), 3.4)
-    f = np.sqrt(((b.x - 610) / 86) ** 2 + ((b.y - 1096) / 62) ** 2 + ((b.z - 976) / 98) ** 2) - 1
-    f = both(f * 62, 566 - b.x, 12)
-    f = join(f, both(rod(b.x, b.y, b.z, (640, 1002, 770), (622, 1070, 930), 26, 24, flat=False), np.abs(b.x - 630) - 34, 12), 16)
-    add("paint", pair(skin(b, f, 5000)))
-    b = Block((556, 1040, 880), (576, 1152, 1070), 3)
-    add("frame", pair(skin(b, both(np.sqrt(((b.y - 1096) / 48) ** 2 + ((b.z - 976) / 82) ** 2) * 48 - 48, np.abs(b.x - 565) - 4, 2), 900)))
+    mirror(add, (610, 1096, 976), foot=(24, -92, -200))
     # floor and axles
     b = Block((-2350, 150, 0), (2200, 330, 860), 14)
     f = both(both(np.abs(b.x) - 2280, b.z - 690, 40), np.abs(b.y - 235) - 50, 24)
@@ -379,7 +384,7 @@ def challenger(out):
     done = {k: glue(*v) for k, v in parts.items() if v}
     rubber = tire(305, 35, 20)
     done["wheels"] = glue(*[pair(moved(rubber, (x, HUB, TRACK))) for x in (AXLE, -AXLE)])
-    light(done)
+    light(done, shadow=f"{out}/challenger-shade.png")
     del done["wheels"]
     write(f"{out}/challenger.glb", done)
 

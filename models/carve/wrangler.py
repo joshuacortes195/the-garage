@@ -4,6 +4,8 @@ import sys
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
+from bits import mirror, tag
+from inside import cabin as inside, hollow
 from mesh import brick, glue, light, moved, other, pair, skin, spin, write
 from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
 from wheels import barrel, brake, chunky, fork
@@ -82,6 +84,10 @@ REAR_FLARE = rounded([(-595, 579), (-645, 704), (-815, 969), (-950, 1087), (-145
 FRONT_FLARE = rounded([(485, 564), (625, 780), (790, 990), (900, 1080), (1042, 1113), (1383, 1106), (1554, 1052), (1650, 985), (1636, 872), (1530, 872), (1512, 940), (1421, 1008), (1099, 1015), (960, 1000), (850, 915), (682, 704), (660, 564)], [8, 60, 80, 90, 90, 110, 60, 28, 12, 20, 60, 60, 60, 70, 60, 50, 8])
 
 
+# where the cabin starts and ends
+ROOM = {"floor": 640, "belt": 1225, "front": 300, "back": -1815, "back_top": -1815, "wall": 62}
+
+
 def panel(outline, holes=(), step=4.0, thick=18, count=15000, z=(660, 800), shape=body):
     o = np.asarray(outline)
     b = Block((o[:, 0].min() - 8, o[:, 1].min() - 8, z[0]), (o[:, 0].max() + 8, o[:, 1].max() + 8, z[1]), step)
@@ -106,7 +112,7 @@ def lump(low, high, r=6, step=2.6, count=900):
 def wrangler(out):
     names = ("paint", "roof", "flare", "bumper", "gloss", "trim", "glass", "dark", "chrome", "frame", "red", "amber", "lamp", "rubber", "plate", "tow")
     parts = {k: [] for k in names}
-    add = lambda name, *p: parts[name].extend(p)
+    add = lambda name, *p: parts.setdefault(name, []).extend(p)
 
     # ---- sides ----
     add("paint", pair(panel(DOOR, [DOOR_GLASS])))
@@ -142,6 +148,7 @@ def wrangler(out):
     f = np.minimum(np.where(b.y > BELT - 40, cabin(b, 34), 1e3), both(tub(b, 34), b.x - 560, 5))
     f = cut(f, np.maximum(np.hypot(b.x + AXLE, b.y - 470) - 470, 520 - b.z), 10)
     f = both(f, 540 - b.y, 10)
+    f = hollow(f, b, body, **ROOM)
     add("dark", pair(skin(b, f, 9000)))
     # the engine bay sides under the hood
     b = Block((560, 520, 0), (1640, 1180, 720), 14)
@@ -208,6 +215,20 @@ def wrangler(out):
     add("glass", skin(b, both(both(f, -f - 14, 1), d - 5, 1), 4000, shape=lambda q: cabin(q, 13)))
     f = cabin(b, 4)
     add("rubber", skin(b, both(both(f, -f - 11, 1), np.maximum(d - 5, -d - 30), 5), 5000, shape=lambda q: cabin(q, 4)))
+    side_glass = [S.outline(o) for o in (DOOR_GLASS, SIDE_GLASS)]
+
+    def holes(q):
+        d = np.minimum(look(q, side_glass[0]), look(q, side_glass[1]))
+        d = np.minimum(d, face(q, pane) + np.where(q.x < -120, 500, 0))
+        return np.minimum(d, face(q, window) + np.where(q.x > -1690, 500, 0))
+    inside(add, body, holes, **ROOM, hip=(-430, 960, 330), rear=(-1200, 930, 900, 520), wheel=(20, 1210, -330), dash=(180, 1284), wide=800, tall=620, view=(20, 1690), top=1850)
+    # the padded bars over the seats
+    for a, c in (((-670, 1230, 640), (-710, 1765, 560)), ((-710, 1765, 560), (-60, 1745, 545)), ((-60, 1745, 545), (200, 1330, 640)), ((-710, 1765, 560), (-1700, 1240, 600))):
+        a, c = np.array(a, float), np.array(c, float)
+        b = Block(np.minimum(a, c) - 50, np.maximum(a, c) + 50, 7)
+        add("dash", pair(skin(b, rod(b.x, b.y, b.z, a, c, 34, flat=False), 1500)))
+    b = Block((-760, 1715, -570), (-660, 1815, 570), 7)
+    add("dash", skin(b, rod(b.x, b.y, b.z, (-710, 1765, -560), (-710, 1765, 560), 34, flat=False), 1500))
     # wipers
     for z0 in (140, 640):
         p, q = np.array([shield(1345, z0 - 300) + 14, 1345, z0 - 300.0]), np.array([shield(1326, z0 - 640) + 14, 1326, z0 - 640.0])
@@ -282,6 +303,7 @@ def wrangler(out):
         add("frame", moved(spin([(94, -14), (96, 5), (101, 9), (108, 8), (114, 1), (114, -24)], axis=0, sides=96), at))
         add("gloss", moved(spin([(0, -44), (60, -42), (84, -30), (92, -8), (94, -4)], axis=0, sides=72), at))
         add("lamp", moved(spin([(80, -20), (82, -12), (88, -8), (92, -10)], axis=0, sides=72), at))
+        add("cover", moved(spin([(0, 16), (30, 15), (60, 11), (82, 5), (93, 0)], axis=0, sides=72, crisp=0.7), at))
         for y in (30, -30):
             for z in (-34, 34):
                 add("chrome", moved(spin([(0, -14), (13, -16), (20, -23), (25, -32), (28, -42)], axis=0, sides=36, crisp=0.7), (at[0], at[1] + y, at[2] + z)))
@@ -337,7 +359,7 @@ def wrangler(out):
     b = Block((1640, 380, -540), (1990, 540, 540), 5)
     f = both(both(np.abs(b.z) - 520 + 0.35 * np.clip(520 - b.y, 0, None), b.x - 1950 + 0.5 * np.clip(520 - b.y, 0, None), 40), np.maximum(395 - b.y, np.maximum(b.y - 532, 1650 - b.x)), 14)
     add("trim", skin(b, f, 4000))
-    add("plate", lump((2002, 588, -262), (2012, 700, 262), 3, 2.8, 700))
+    tag(add, 2014, 640, 1)
 
     # ---- back ----
     gate = F.outline(rounded([(-560, 1222), (560, 1222), (560, 640), (520, 604), (-520, 604), (-560, 640)], [16, 16, 40, 40, 40, 40]))
@@ -382,7 +404,7 @@ def wrangler(out):
     f = cut(f, np.maximum(d, back + 10 - b.x), 10)
     add("bumper", skin(b, f, 20000))
     add("red", pair(lump((-2066, 600, 620), (-2040, 668, 728), 5, 2.8, 900)))
-    add("plate", lump((-2042, 566, -262), (-2030, 678, 262), 3, 2.8, 700))
+    tag(add, -2046, 622, -1)
     b = Block((-2120, 470, 440), (-1960, 530, 580), 2.8)
     q = np.hypot((b.x + 2050) / 1.1, (b.z - 510) / 0.95)
     add("tow", skin(b, both(np.abs(q - 40) - 11, np.abs(b.y - 498) - 12, 8), 2500))
@@ -404,12 +426,7 @@ def wrangler(out):
     cap["pos"] = cap["pos"] + [-1675, 1066, float(half(-1675, 1066))]
     add("trim", other(cap))
     # mirrors
-    b = Block((40, 1250, 740), (250, 1480, 990), 3.4)
-    f = both(both(np.abs(b.x - 148) - 74, np.abs(b.y - 1366) - 92, 60), np.abs(b.z - 888) - 86, 50)
-    add("trim", pair(skin(b, f, 5000)))
-    b = Block((130, 1225, 745), (250, 1310, 900), 3.4)
-    add("trim", pair(skin(b, both(rod(b.x, b.y, b.z, (180, 1262, 760), (165, 1284, 870), 26, 24, flat=False), np.abs(b.y - 1268) - 26, 10), 1200)))
-    add("chrome", pair(lump((70, 1296, 818), (76, 1436, 958), 2, 2.8, 500)))
+    mirror(add, (148, 1366, 888), (70, 94, 88), foot=(30, -112, -120), color="trim", light=None)
     # steps
     b = Block((-700, 430, 640), (720, 570, 930), 4.5)
     f = both(both(np.abs(b.y - 506 - 14 * ramp(560, 690, np.abs(b.x))) - 38, b.z - 905 + 70 * ramp(600, 690, np.abs(b.x)), 30), np.maximum(np.abs(b.x) - 682, 650 - b.z), 14)
@@ -436,7 +453,7 @@ def wrangler(out):
     # the wheels and the spare shade the body too, but they live in their own file so they can be swapped
     turned = {"pos": rubber["pos"][:, [2, 1, 0]] * [-1, 1, 1] + [-2106, 1045, 0], "nor": rubber["nor"][:, [2, 1, 0]] * [-1, 1, 1], "tri": rubber["tri"]}
     done["wheels"] = glue(turned, *[pair(moved(rubber, (x, 412, TRACK))) for x in (AXLE, -AXLE)])
-    light(done)
+    light(done, shadow=f"{out}/wrangler-shade.png")
     del done["wheels"]
     write(f"{out}/wrangler.glb", done)
 

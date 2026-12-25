@@ -29,6 +29,8 @@ describe('the garage', () => {
         expect(text).not.toMatch(/\/Users\//);
       }
     }
+    // the soft shadow it throws on the floor
+    expect(existsSync(`public/models/${c.file}-shade.png`)).toBe(true);
     for (const t of c.trims) for (const p of t.parts) expect(partsIn(c.file).names).toContain(p);
   });
   it('lists every car once, with a picture', () => {

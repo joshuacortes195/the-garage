@@ -17,6 +17,7 @@ export function App() {
   // starts the 3d room once, and tells it how much the controls cover
   useEffect(() => {
     const s = stage.current = new Stage(canvas.current!);
+    if (import.meta.env.DEV) Object.assign(window, { stage: s });
     const measure = () => s.setCovered(top.current!.getBoundingClientRect().bottom / innerHeight, 1 - bench.current!.getBoundingClientRect().top / innerHeight);
     measure();
     const watch = new ResizeObserver(measure);

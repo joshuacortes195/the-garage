@@ -18,6 +18,8 @@ export type Car = {
   spare?: readonly [x: number, y: number, z: number];
   // paint that's different on this car, and what black means for its trims
   paint?: Record<string, Paint>; black?: Paint;
+  // the trims that start out black. all of them unless it says so
+  start?: readonly string[];
   colors: readonly Color[]; wheels: readonly Wheel[]; trims: readonly Trim[];
   specs: readonly Spec[]; views: readonly View[];
   from: readonly { name: string; url: string }[];
@@ -67,7 +69,7 @@ export const CARS: readonly Car[] = [
     id: 'wrangler', kind: 'Off-road', brand: 'Jeep', name: 'Wrangler Rubicon', years: '2026, 2 door', about: 'Seven slots, big tires, and panels that bolt on from the outside.',
     file: 'wrangler', axles: [1.2295, -1.2295], hub: 0.412, out: 0.799, spare: [-2.106, 1.045, 0],
     // bare textured plastic, not gloss
-    black: ['#1a1b1c', 0.62, 0], paint: { trim: ['#151617', 0.66, 0], gloss: ['#0c0d0e', 0.2, 0, 1] },
+    black: ['#1a1b1c', 0.62, 0], paint: { amber: ['#d4700c', 0.2, 0, 1], trim: ['#151617', 0.66, 0], gloss: ['#0c0d0e', 0.2, 0, 1] },
     colors: [
       { id: 'red', name: 'Firecracker Red', color: '#a10f16', finish: 'solid' },
       { id: 'yellow', name: 'High Velocity', color: '#e2b808', finish: 'solid' },
@@ -95,6 +97,37 @@ export const CARS: readonly Car[] = [
     ],
     from: [{ name: 'KBB', url: 'https://www.kbb.com/jeep/wrangler/2026/specs' }, { name: 'Cars.com', url: 'https://www.cars.com/research/jeep-wrangler-2026/specs/480325' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/jeep/2025/wrangler' }],
   },
+  {
+    id: 'challenger', kind: 'Muscle', brand: 'Dodge', name: 'Challenger Hellcat', years: '2023, Widebody', about: 'A long hood with two scoops, four round lights and flares over wide tires.',
+    file: 'challenger', axles: [1.475, -1.475], hub: 0.361, out: 0.846,
+    black: ['#121314', 0.5, 0.1], start: ['wing'], paint: { amber: ['#d4700c', 0.2, 0, 1], trim: ['#17181a', 0.55, 0] },
+    colors: [
+      { id: 'mango', name: 'Go Mango', color: '#d4500c', finish: 'metallic' },
+      { id: 'plum', name: 'Plum Crazy', color: '#3f1a6b', finish: 'metallic' },
+      { id: 'b5', name: 'B5 Blue', color: '#1263b0', finish: 'metallic' },
+      { id: 'torred', name: 'TorRed', color: '#b30d12', finish: 'solid' },
+      { id: 'sublime', name: 'Sublime', color: '#6fae12', finish: 'metallic' },
+      { id: 'f8', name: 'F8 Green', color: '#26352a', finish: 'metallic' },
+      { id: 'destroyer', name: 'Destroyer Grey', color: '#85898b', finish: 'solid' },
+      { id: 'white', name: 'White Knuckle', color: '#ecedeb', finish: 'solid' },
+      { id: 'black', name: 'Pitch Black', color: '#0b0b0c', finish: 'solid' },
+    ],
+    wheels: [
+      { id: 'black', name: 'Black', file: 'challenger-wheel', rim: ['#18191b', 0.36, 0.5, 1], swatch: '#1b1c1e' },
+      { id: 'silver', name: 'Silver', file: 'challenger-wheel', rim: ['#c4c6c9', 0.24, 1], swatch: '#c4c6c9' },
+      { id: 'bronze', name: 'Bronze', file: 'challenger-wheel', rim: ['#6b4a28', 0.36, 0.85], swatch: '#7a5630' },
+    ],
+    trims: [{ id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'wing', name: 'Spoiler', parts: ['wing'] }],
+    specs: [['Engine', '6.2 L supercharged V8'], ['Power', '717 hp'], ['Length', '197.5 in'], ['Wheelbase', '116 in'], ['Clearance', '4.5 in'], ['Tires', '305/35ZR20'], ['Weight', '4,446 lb']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.1, 0.56, 0], span: 5.6, yaw: 0.85, pitch: 0.13 },
+      { id: 'side', name: 'Side', at: [-0.15, 0.68, 0], span: 5.9, yaw: 0, pitch: 0.05 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.6, 0], span: 5.5, yaw: -2.3, pitch: 0.15 },
+      { id: 'face', name: 'Grille', at: [2.2, 0.56, 0], span: 3, yaw: 1.25, pitch: 0.1 },
+      { id: 'wheel', name: 'Wheel', at: [1.475, 0.42, 0.95], span: 2, yaw: 0.35, pitch: 0.08 },
+    ],
+    from: [{ name: 'KBB', url: 'https://www.kbb.com/dodge/challenger/2023/specs/' }, { name: 'Cars.com', url: 'https://www.cars.com/research/dodge-challenger-2023/specs/434624' }, { name: 'Apex (tire size)', url: 'https://apexwheels.com/gallery/dodge/challenger/widebody/1152' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/dodge/2023/challenger' }],
+  },
 ];
 
 // one shelf per kind
@@ -106,7 +139,7 @@ export function kinds(): [kind: string, cars: Car[]][] {
 
 // what someone has put together. black lists the trims that aren't body color
 export type Build = { car: string; color: string; wheel: string; black: readonly string[] };
-export const startBuild = (c: Car): Build => ({ car: c.id, color: c.colors[0].id, wheel: c.wheels[0].id, black: c.trims.map((t) => t.id) });
+export const startBuild = (c: Car): Build => ({ car: c.id, color: c.colors[0].id, wheel: c.wheels[0].id, black: c.start ?? c.trims.map((t) => t.id) });
 
 // reads a build out of a link. anything unknown falls back to how the car starts
 export function readBuild(text: string): Build {

@@ -181,7 +181,7 @@ export const CARS: readonly Car[] = [
     from: [{ name: 'Ford technical specifications (dealer copy)', url: 'https://ffperformance.co/wp-content/uploads/2023/04/2024-mustang-technical-specifications.pdf' }, { name: 'KBB', url: 'https://www.kbb.com/ford/mustang/2025/specs/' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/ford/2025/mustang' }],
   },
   {
-    id: 'skyline', kind: 'Tuner', brand: 'Nissan', name: 'Skyline GT-R V-Spec II', years: 'From 2000, R34', about: 'Four round tail lights, a tall wing and one small scoop in the hood. The driver sits on the right.',
+    id: 'skyline', kind: 'Tuner', brand: 'Nissan', name: 'Skyline GT-R', years: 'R34 V-Spec II, from 2000', about: 'Four round tail lights, a tall wing and one small scoop in the hood. The driver sits on the right.',
     file: 'skyline', axles: [1.3325, -1.3325], hub: 0.318, out: 0.742, tire: '245/40 R18', bead: 0.229, plate: 'SKYLINE',
     black: ['#101113', 0.28, 0, 1], start: [], paint: { amber: ['#d2560a', 0.14, 0, 1], trim: ['#17181a', 0.55, 0] },
     colors: [

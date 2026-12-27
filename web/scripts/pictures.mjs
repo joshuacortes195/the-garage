@@ -17,7 +17,7 @@ for (const id of wanted.length ? wanted : all) {
   await page.waitForTimeout(500);
   await page.evaluate(async (car) => {
     const v = (await import('/src/catalog.ts')).CARS.find((c) => c.id === car).views[0];
-    window.stage.setCovered(0, 0);
+    window.stage.setCovered(0, 0, 0);
     window.stage.look({ ...v, span: v.span * 0.92 }, true);
   }, id);
   await page.waitForTimeout(2000);

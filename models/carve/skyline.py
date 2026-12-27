@@ -234,7 +234,7 @@ def skyline(out):
     f = body(b, 1)
     ring = np.maximum(d - 5, -d - 14)
     post = both(np.abs(b.x + 444 + 0.198 * (b.y - 1262)) * 0.98 - 31 - 4 * ramp(1262, 943, b.y), d, 1)
-    add("gloss", pair(skin(b, both(both(f, -f - 10, 1), np.minimum(ring, post), 3), 16000)))
+    add("gloss", pair(skin(b, both(both(f, -f - 10, 1), np.minimum(ring, post), 3), 16000, shape=lambda q: body(q, 1))))
     # dark behind every gap
     b = Block((-2260, 180, 0), (2280, 1370, 890), 16)
     f = body(b, 42)

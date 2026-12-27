@@ -219,7 +219,7 @@ def mustang(out):
     f = body(b, 1)
     ring = np.maximum(d - 5, -d - 13)
     post = both(np.abs(b.x + 652 + 0.64 * (b.y - 966)) - 20, d, 1)
-    add("gloss", pair(skin(b, both(both(f, -f - 10, 1), np.minimum(ring, post), 3), 16000)))
+    add("gloss", pair(skin(b, both(both(f, -f - 10, 1), np.minimum(ring, post), 3), 16000, shape=lambda q: body(q, 1))))
     # dark behind every gap
     b = Block((-2440, 190, 0), (2260, 1360, 940), 16)
     f = body(b, 42)

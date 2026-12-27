@@ -108,6 +108,8 @@ SETS = {
     "challenger-y": (fork_y, 20, 11, 132, 40, lambda: tire(305, 35, 20), (390, 64)),
     "mustang-six": (six, 19, 9.5, 118, 40, lambda: tire(275, 40, 19), (380, 58)),
     "mustang-y": (fork_y, 19, 9.5, 118, 34, lambda: tire(275, 40, 19), (380, 58)),
+    "skyline-six": (six, 18, 9, 112, 38, lambda: tire(245, 40, 18), (324, 56)),
+    "skyline-y": (fork_y, 18, 9, 112, 32, lambda: tire(245, 40, 18), (324, 56)),
 }
 
 

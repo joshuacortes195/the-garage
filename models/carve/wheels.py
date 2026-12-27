@@ -202,3 +202,33 @@ def five(rim, width, face, deep=46):
     nuts = [spin([(0, 14), (6, 13), (9, 9), (10, -16)], at=(60 * np.cos(k), 60 * np.sin(k), face - deep - 6), sides=6) for k in ends]
     cap = spin([(0, face - deep + 26), (24, face - deep + 24), (31, face - deep + 18), (33, face - deep)], sides=48, crisp=0.7)
     return skin(b, f, 20000), glue(lip, cap, *nuts)
+
+
+# ten points at the rim, each one a narrow v. every other pair of points meets in a small bridge, then five arms go down to the hub
+def zigzag(rim, face, dish=30):
+    r = rim * 25.4 / 2
+    b = Block((-r, -r, face - 92), (r, r, face + 6), 2.2)
+    a = np.arctan2(b.y, b.x) - np.pi / 2
+    a = (a + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5
+    q = np.hypot(b.x, b.y)
+    # along the middle of the nearest bridge, and off to its side
+    p, s = q * np.cos(a), np.abs(q * np.sin(a))
+    bar = lambda m, n, w0, w1: rod(p, s, p * 0, (*m, 0), (*n, 0), w0, w1, flat=False)
+    tip = ((r - 6) * np.cos(np.pi / 10), (r - 6) * np.sin(np.pi / 10))
+    line = join(bar((143, 11), tip, 8, 7.5), bar((74, 38), tip, 12, 7.5), 3)
+    line = join(line, bar((80, 22), (143, 11), 12, 8), 4)
+    line = join(line, bar((143, 0), (143, 11), 8, 8), 4)
+    u = np.clip((q - 55) / (r - 70), 0, 1)
+    front = face - 4 - dish * (1 - u) ** 1.5
+    # each bar has a ridge down its middle and falls off to both sides
+    f = both(line, np.maximum(b.z - front + 0.62 * np.clip(line + 8, 0, None), front - 44 + 12 * u - b.z), 2.5)
+    low = face - 4 - dish
+    f = join(f, both(q - 72, np.maximum(b.z - low + 2, low - 52 - b.z), 8), 10)
+    f = both(f, q - r + 8, 1.5)
+    # wells for the nuts, between the bridges
+    n = (np.arctan2(b.y, b.x) - np.pi / 2) % (2 * np.pi / 5) - np.pi / 5
+    f = cut(f, np.maximum(np.hypot(q * np.cos(n) - 57, q * np.sin(n)) - 14, low - 20 - b.z), 3)
+    f = cut(f, np.maximum(np.abs(q - 33) - 1.0, low - 4 - b.z), 0.8)
+    ends = np.pi / 2 + np.pi / 5 + np.arange(5) * 2 * np.pi / 5
+    nuts = [spin([(0, 9), (6, 8), (9, 5), (10, -18)], at=(57 * np.cos(k), 57 * np.sin(k), low - 8), sides=6) for k in ends]
+    return skin(b, f, 34000), glue(*nuts)

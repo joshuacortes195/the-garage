@@ -70,6 +70,20 @@ dd { font-weight: 600; line-height: 1.25; }
 .wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 12px 18px; border-radius: 6px; background: var(--steel); color: var(--paper); font-weight: 600; }
 .wait button { border: 0; background: none; color: var(--yellow); font-weight: 700; text-decoration: underline; min-height: 32px; }
 
+/* the roll-up door in front of everything on the first visit. each slat is a curved strip of painted steel */
+.door { --roll: 1150ms; position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: 1fr auto; overflow: visible; touch-action: none; user-select: none; will-change: transform; transition: transform 420ms cubic-bezier(0.3, 0, 0.3, 1); }
+.door.crack { transform: translateY(-34px); }
+.door.open { transform: translateY(calc(-100% - 150px)); transition: transform var(--roll) cubic-bezier(0.55, 0, 0.25, 1); }
+.slats { --slat: clamp(44px, 8.4vh, 76px); position: relative; display: grid; align-items: end; overflow: hidden; background: #b4b7b7; }
+/* the name is painted on, and the shading of the slats goes over both */
+.slats b { padding: 0 var(--right) calc(var(--slat) * 0.8) var(--left); font: 700 clamp(84px, 19vw, 300px)/0.82 'Barlow Semi Condensed', 'Barlow', sans-serif; letter-spacing: -0.03em; color: var(--yellow); opacity: 0; transition: opacity 120ms; }
+.door.painted b { opacity: 1; }
+.slats::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(0, 0, 0, 0.3), transparent 30%, transparent 68%, rgba(0, 0, 0, 0.36)), repeating-linear-gradient(to top, rgba(0, 0, 0, 0.72) 0, rgba(0, 0, 0, 0.3) 3px, rgba(255, 255, 255, 0.05) 14%, rgba(255, 255, 255, 0.12) calc(var(--slat) * 0.36), rgba(0, 0, 0, 0.16) calc(var(--slat) * 0.74), rgba(0, 0, 0, 0.42) calc(var(--slat) - 5px), rgba(0, 0, 0, 0.82) calc(var(--slat) - 2px), rgba(0, 0, 0, 0.72) var(--slat)); }
+/* the heavy bar along the bottom with its handle and rubber strip, and the light that falls out under it */
+.rail { position: relative; height: 58px; background: linear-gradient(#8b8f91, #62666a 30%, #474b4e 78%, #101112 79%); }
+.rail i { position: absolute; left: 50%; top: 14px; width: 132px; height: 15px; margin-left: -66px; border-radius: 4px; background: linear-gradient(#25282a, #0f1011 60%, #54585a); }
+.rail::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 150px; background: linear-gradient(rgba(12, 13, 14, 0.62), rgba(12, 13, 14, 0.2) 45%, transparent); }
+
 /* the list of every car, slides over from the right */
 dialog { position: fixed; inset: 0 0 0 auto; width: min(460px, 100%); height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--steel); overflow-y: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: rgba(20, 21, 23, 0.45); }

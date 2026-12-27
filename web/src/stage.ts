@@ -66,6 +66,8 @@ export class Stage {
   private pitch = 0.12; private wantPitch = 0.12;
   // how much of the right, top and bottom of the screen the controls cover
   private covered: [number, number, number] = [0, 0, 0];
+  // how lazily the camera follows, in seconds. walking in is slower than everything else
+  private lazy = 0.16;
   private last = 0; private frame = 0;
   // frames still to draw before it can rest, and how sharp it draws while moving
   private wake = 9; private sharp = 1; private slow = 0; private size = '';
@@ -138,8 +140,16 @@ export class Stage {
     return t;
   }
 
+  // starts further out and low to the floor, then walks up to the view that's already set
+  arrive() {
+    if (this.still.matches) return;
+    this.lazy = 0.5;
+    this.span = this.wantSpan * 1.45; this.yaw = this.wantYaw + 0.5; this.pitch = 0.02;
+    this.wake = 9;
+  }
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
+    this.lazy = 0.16;
     this.wantAt.set(...v.at);
     this.wantSpan = v.span;
     const turn = v.yaw - this.wantYaw;
@@ -148,11 +158,12 @@ export class Stage {
     if (jump || this.still.matches) { this.at.copy(this.wantAt); this.span = this.wantSpan * (jump && !this.still.matches ? 1.25 : 1); this.yaw = this.wantYaw; this.pitch = this.wantPitch; }
   }
   turn(dx: number, dy: number) {
+    this.lazy = 0.16;
     this.wantYaw -= dx * 0.006;
     // never below the floor
     this.wantPitch = Math.min(1.3, Math.max(0.015, this.wantPitch + dy * 0.005));
   }
-  zoom(k: number) { this.wantSpan = Math.min(9, Math.max(0.8, this.wantSpan * k)); }
+  zoom(k: number) { this.lazy = 0.16; this.wantSpan = Math.min(9, Math.max(0.8, this.wantSpan * k)); }
   setCovered(right: number, top: number, bottom: number) { this.covered = [right, top, bottom]; this.wake = 9; }
 
   private listen() {
@@ -205,7 +216,7 @@ export class Stage {
     if (size !== this.size) { this.size = size; this.wake = Math.max(this.wake, 1); renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
     if (this.wake <= 0) return;
     this.wake--;
-    const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.16);
+    const k = this.still.matches ? 1 : 1 - Math.exp(-dt / this.lazy);
     this.at.lerp(this.wantAt, k);
     this.span += (this.wantSpan - this.span) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;

@@ -2,6 +2,8 @@
 
 Real cars in 3D. Walk around one, change the paint, the wheels and the trim, and see the numbers the maker publishes.
 
+See it live: https://joshuacortes195.github.io/the-garage/
+
 - `web/` the site: React, three.js and Vite. No server and no accounts, a build lives in its link
 - `models/carve/` the scripts that make the 3D models
 

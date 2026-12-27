@@ -91,7 +91,7 @@ def hollow(f, b, body, floor, belt, front, back, back_top, wall=90, **_):
 
 
 # everything you see through the windows. holes says how far a spot is from the edge of the nearest window
-def cabin(add, body, holes, *, floor, belt, front, back, back_top, wall=90, hip, rear=None, wheel, dash, wide, old=False, seat_wide=530, tall=640, head=True, view=None, top=1450):
+def cabin(add, body, holes, *, floor, belt, front, back, back_top, wall=90, hip, rear=None, wheel, dash, wide, old=False, seat_wide=530, tall=640, head=True, view=None, top=1450, stick=True):
     hx, hy, hz = hip
     wx, wy, wz = wheel
     dx, dy = dash
@@ -128,9 +128,14 @@ def cabin(add, body, holes, *, floor, belt, front, back, back_top, wall=90, hip,
     f = cut(f, np.maximum(np.abs(b.x - hx - 118) - 1.8, rise - 12 - b.y), 1)
     add("dash", skin(b, f, 9000))
     sx, sy = hx + 440, floor + (170 if old else 250)
-    b = Block((sx - 90, sy - 20, -60), (sx + 90, sy + 190, 60), 3)
-    add("seat", skin(b, both(np.hypot(b.x - sx, b.z) - 52 + 0.62 * np.clip(b.y - sy, 0, 60), np.maximum(b.y - sy - 62, sy - 10 - b.y), 10), 1200))
-    add("chrome", skin(b, np.minimum(rod(b.x, b.y, b.z, (sx, sy, 0), (sx - 14, sy + 130, 0), 6), np.sqrt((b.x - sx + 16) ** 2 + ((b.y - sy - 150) / 1.15) ** 2 + b.z ** 2) - 25), 1800))
+    if stick:
+        b = Block((sx - 90, sy - 20, -60), (sx + 90, sy + 190, 60), 3)
+        add("seat", skin(b, both(np.hypot(b.x - sx, b.z) - 52 + 0.62 * np.clip(b.y - sy, 0, 60), np.maximum(b.y - sy - 62, sy - 10 - b.y), 10), 1200))
+        add("chrome", skin(b, np.minimum(rod(b.x, b.y, b.z, (sx, sy, 0), (sx - 14, sy + 130, 0), 6), np.sqrt((b.x - sx + 16) ** 2 + ((b.y - sy - 150) / 1.15) ** 2 + b.z ** 2) - 25), 1800))
+    else:
+        # automatics get a stubby switch instead of a stick
+        b = Block((sx - 50, sy - 20, -40), (sx + 50, sy + 70, 40), 3)
+        add("gloss", skin(b, soft(b.x - sx, b.y - sy - 14, b.z, (24, 30, 17), 9), 900))
 
     # dash: a long pad under the windshield with a hood over the gauges
     b = Block((dx - 130, dy - 330, -wide), (front + 230, dy + 95, wide), 6.0)

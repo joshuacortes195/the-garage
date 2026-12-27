@@ -28,8 +28,9 @@ mkdir -p ../out && .venv/bin/python g63.py ../out
 .venv/bin/python mustang.py ../out
 .venv/bin/python camaro69.py ../out
 .venv/bin/python skyline.py ../out
+.venv/bin/python raptor.py ../out
 .venv/bin/python rims.py ../out
-cd ../../web && node scripts/pack.mjs ../models/out g63 g63-wheel wrangler wrangler-wheel challenger challenger-wheel mustang mustang-wheel camaro69 camaro69-wheel g63-six wrangler-ring challenger-six challenger-y mustang-six mustang-y skyline skyline-wheel skyline-six skyline-y
+cd ../../web && node scripts/pack.mjs ../models/out g63 g63-wheel wrangler wrangler-wheel challenger challenger-wheel mustang mustang-wheel camaro69 camaro69-wheel g63-six wrangler-ring challenger-six challenger-y mustang-six mustang-y skyline skyline-wheel skyline-six skyline-y raptor raptor-wheel raptor-ring raptor-six
 ```
 
 `rims.py` makes the extra wheels. The last line packs the files small for the web. Copy the `-shade.png` files over too, those are the floor shadows. With the dev server running, `node scripts/pictures.mjs` takes the pictures for the list.

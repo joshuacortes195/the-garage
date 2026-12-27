@@ -34,13 +34,14 @@ export type Car = {
 // what each part is made of, which decides its grain
 export const STUFF: Record<string, Stuff> = {
   paint: 'paint', roof: 'paint', hood: 'paint', wing: 'paint', stripe: 'paint', flare: 'paint', bumper: 'paint', door: 'paint',
-  trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', lip: 'metal', rim: 'paint',
-  red: 'lens', lamp: 'lens', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
+  trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
+  red: 'lens', lamp: 'lens', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#242528', 0.6, 0], glass: ['#0b0e10', 0.02, 0], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
   red: ['#c00a16', 0.18, 0, 1], deep: ['#3d0206', 0.2, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#2b2b2c', 0.78, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
+  marker: ['#d9790f', 0.2, 0, 1], guard: ['#b4b6b8', 0.38, 0.85],
   // the inside
   seat: ['#1f2022', 0.5, 0], dash: ['#232427', 0.62, 0], carpet: ['#17181a', 0.95, 0], liner: ['#6a6965', 0.95, 0], gauge: ['#0a0a0b', 0.3, 0], screen: ['#0c1016', 0.08, 0], mirror: ['#d8dadc', 0.03, 1], cover: ['#ffffff', 0.02, 0], beam: ['#ffffff', 0.05, 0],
 };
@@ -112,6 +113,37 @@ export const CARS: readonly Car[] = [
       { id: 'wheel', name: 'Wheel', at: [1.23, 0.5, 0.95], span: 2, yaw: 0.35, pitch: 0.08 },
     ],
     from: [{ name: 'KBB', url: 'https://www.kbb.com/jeep/wrangler/2026/specs' }, { name: 'Cars.com', url: 'https://www.cars.com/research/jeep-wrangler-2026/specs/480325' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/jeep/2025/wrangler' }],
+  },
+  {
+    id: 'raptor', kind: 'Pickup', brand: 'Ford', name: 'F-150 Raptor', years: '2021, 37 pack', about: 'Wide black arches, 37 inch tires, a honeycomb grille and a silver plate under the front bumper.',
+    file: 'raptor', axles: [1.8465, -1.8465], hub: 0.457, out: 0.941, tire: '37x12.5 R17', bead: 0.216, plate: 'RAPTOR',
+    black: ['#1f2022', 0.46, 0, 0.25], start: ['flares', 'bumpers'], paint: { flare: ['#1d1e20', 0.5, 0], bumper: ['#2a2b2e', 0.42, 0.3], trim: ['#17181a', 0.58, 0], lens: ['#c6cace', 0.14, 0.5, 1] },
+    colors: [
+      { id: 'orange', name: 'Code Orange', color: '#d63a14', finish: 'metallic' },
+      { id: 'red', name: 'Rapid Red', color: '#7d0f16', finish: 'metallic' },
+      { id: 'blue', name: 'Antimatter Blue', color: '#16283f', finish: 'metallic' },
+      { id: 'leadfoot', name: 'Lead Foot', color: '#6b6e6e', finish: 'solid' },
+      { id: 'silver', name: 'Iconic Silver', color: '#a9adb0', finish: 'metallic' },
+      { id: 'white', name: 'Oxford White', color: '#ecedeb', finish: 'solid' },
+      { id: 'black', name: 'Agate Black', color: '#0b0b0d', finish: 'metallic' },
+    ],
+    wheels: [
+      { id: 'grey', name: 'Dark grey', file: 'raptor-wheel', rim: ['#5d6064', 0.3, 0.85, 1], lip: ['#3c3e41', 0.36, 0.85], swatch: '#5d6064' },
+      { id: 'black', name: 'Black', file: 'raptor-wheel', rim: ['#1b1c1e', 0.36, 0.5, 1], lip: ['#1b1c1e', 0.4, 0.5], swatch: '#1b1c1e' },
+      { id: 'silver', name: 'Black with a silver ring', file: 'raptor-wheel', rim: ['#1b1c1e', 0.36, 0.5, 1], lip: ['#c4c6c9', 0.26, 1], swatch: '#c4c6c9' },
+      { id: 'ring', name: 'Bolted ring, beadlock style', file: 'raptor-ring', rim: ['#1b1c1e', 0.4, 0.5, 1], lip: ['#8d9093', 0.3, 0.95], swatch: '#8d9093' },
+      { id: 'six', name: 'Six spoke, TE37 style', file: 'raptor-six', rim: ['#7a5630', 0.36, 0.85, 1], swatch: '#7a5630' },
+    ],
+    trims: [{ id: 'flares', name: 'Wheel arches', parts: ['flare'] }, { id: 'bumpers', name: 'Bumpers', parts: ['bumper'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }],
+    specs: [['Engine', '3.5 L twin turbo V6'], ['Power', '450 hp'], ['Torque', '510 lb-ft'], ['Length', '232.6 in'], ['Width', '86.6 in'], ['Height', 'Up to 80.7 in'], ['Wheelbase', '145.4 in'], ['Tires', '37x12.5R17'], ['Weight', 'From 5,740 lb']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.1, 0.86, 0], span: 7.2, yaw: 0.85, pitch: 0.1 },
+      { id: 'side', name: 'Side', at: [-0.1, 0.96, 0], span: 7.4, yaw: 0, pitch: 0.04 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.9, 0], span: 7, yaw: -2.3, pitch: 0.12 },
+      { id: 'face', name: 'Grille', at: [2.6, 0.85, 0], span: 3.8, yaw: 1.2, pitch: 0.06 },
+      { id: 'wheel', name: 'Wheel', at: [1.8465, 0.5, 1.05], span: 2.4, yaw: 0.35, pitch: 0.06 },
+    ],
+    from: [{ name: 'Cars.com', url: 'https://www.cars.com/research/ford-f_150-2021/specs/422238/' }, { name: 'Wikipedia (size)', url: 'https://en.wikipedia.org/wiki/Ford_Raptor' }],
   },
   {
     id: 'challenger', kind: 'Muscle', brand: 'Dodge', name: 'Challenger Hellcat', years: '2023, Widebody', about: 'A long hood with two scoops, four round lights and flares over wide tires.',

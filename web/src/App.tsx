@@ -3,6 +3,10 @@ import { kinds, paintsOf, readBuild, startBuild, writeBuild, type Build, type Ca
 import { Stage } from './stage.ts';
 
 const TABS = [['paint', 'Paint'], ['wheels', 'Wheels'], ['trim', 'Trim'], ['numbers', 'Numbers']] as const;
+// a phone on its side: the controls sit on the right instead of along the bottom
+const SIDEWAYS = matchMedia('(max-height: 520px) and (orientation: landscape)');
+// a touch screen with a share menu of its own
+const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
 type Tab = (typeof TABS)[number][0];
 
 export function App() {
@@ -11,17 +15,17 @@ export function App() {
   const [tab, setTab] = useState<Tab>('paint');
   const [view, setView] = useState('front');
   const [said, setSaid] = useState('');
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), top = useRef<HTMLElement>(null), bench = useRef<HTMLElement>(null), list = useRef<HTMLDialogElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), top = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null), list = useRef<HTMLDialogElement>(null);
   const { car, color, wheel } = paintsOf(build);
 
   // starts the 3d room once, and tells it how much the controls cover
   useEffect(() => {
     const s = stage.current = new Stage(canvas.current!);
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
-    const measure = () => s.setCovered(top.current!.getBoundingClientRect().bottom / innerHeight, 1 - bench.current!.getBoundingClientRect().top / innerHeight);
+    const measure = () => s.setCovered(SIDEWAYS.matches ? 1 - work.current!.getBoundingClientRect().left / innerWidth : 0, top.current!.getBoundingClientRect().bottom / innerHeight, 1 - looks.current!.getBoundingClientRect().top / innerHeight);
     measure();
     const watch = new ResizeObserver(measure);
-    watch.observe(bench.current!);
+    watch.observe(work.current!);
     watch.observe(top.current!);
     addEventListener('resize', measure);
     // a pasted link changes the build without a reload
@@ -46,6 +50,8 @@ export function App() {
   // each tab brings the camera to what it changes
   const pick = (t: Tab) => { setTab(t); if (t === 'wheels') go('wheel'); else if (view === 'wheel') go('front'); };
   const share = async () => {
+    // phones have their own share menu. closing it is not a problem to report
+    if (PHONE) { await navigator.share({ title: `${car.brand} ${car.name}`, url: location.href }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(location.href); setSaid('Link copied'); } catch { setSaid('Copy the address from your browser'); }
   };
 
@@ -60,7 +66,7 @@ export function App() {
         </div>
         <div className="doors">
           <button type="button" onClick={() => list.current?.showModal()}>All cars</button>
-          <button type="button" className="main" onClick={() => void share()}>{said || 'Copy link'}</button>
+          <button type="button" className="main" onClick={() => void share()}>{said || (PHONE ? 'Share' : 'Copy link')}</button>
         </div>
       </header>
       {state !== 'ready' && (
@@ -68,11 +74,11 @@ export function App() {
           {state === 'loading' ? 'Rolling it in' : <>That didn't load. <button type="button" onClick={() => void put(build)}>Try again</button></>}
         </div>
       )}
-      <section className="bench" ref={bench} aria-label="Your build">
-        <div className="views" role="group" aria-label="Where to look">
+      <section className="bench" aria-label="Your build">
+        <div className="views" ref={looks} role="group" aria-label="Where to look">
           {car.views.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go(v.id)}>{v.name}</button>)}
         </div>
-        <div className="work">
+        <div className="work" ref={work}>
           <div className="tabs" role="tablist" aria-label="What to change">
             {TABS.map(([id, name]) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="drawer" onClick={() => pick(id)}>{name}</button>)}
           </div>

@@ -46,11 +46,13 @@ function metres(from: THREE.BufferGeometry, by: THREE.Matrix4): THREE.BufferGeom
 }
 // the soft shadow under each car, worked out ahead of time. it covers this much floor
 const SHADE = [0, 0, 3.6, 2.2] as const;
+// the normal lens, and the furthest the camera can stand without backing through a wall
+const LENS = 26, FAR = 8.6;
 
 export class Stage {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(26, 1, 0.05, 80);
+  private readonly camera = new THREE.PerspectiveCamera(LENS, 1, 0.05, 80);
   private readonly holder = new THREE.Group();
   private readonly room: Promise<Room>;
   private dome: Room['dome'] | null = null;
@@ -62,8 +64,8 @@ export class Stage {
   private span = 7; private wantSpan = 5.4;
   private yaw = 0.9; private wantYaw = 0.9;
   private pitch = 0.12; private wantPitch = 0.12;
-  // how much of the top and bottom of the screen the controls cover
-  private covered: [number, number] = [0, 0];
+  // how much of the right, top and bottom of the screen the controls cover
+  private covered: [number, number, number] = [0, 0, 0];
   private last = 0; private frame = 0;
   // frames still to draw before it can rest, and how sharp it draws while moving
   private wake = 9; private sharp = 1; private slow = 0; private size = '';
@@ -149,7 +151,7 @@ export class Stage {
     this.wantPitch = Math.min(1.3, Math.max(0.015, this.wantPitch + dy * 0.005));
   }
   zoom(k: number) { this.wantSpan = Math.min(9, Math.max(0.8, this.wantSpan * k)); }
-  setCovered(top: number, bottom: number) { this.covered = [top, bottom]; this.wake = 9; }
+  setCovered(right: number, top: number, bottom: number) { this.covered = [right, top, bottom]; this.wake = 9; }
 
   private listen() {
     const { canvas } = this;
@@ -206,13 +208,15 @@ export class Stage {
     this.span += (this.wantSpan - this.span) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;
     this.pitch += (this.wantPitch - this.pitch) * k;
-    const [top, bottom] = this.covered, aspect = w / h, high = 1 - top - bottom;
-    // far enough back that the view fits the part of the screen nothing covers
-    const d = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(aspect, high * 2.1);
+    const [right, top, bottom] = this.covered, aspect = w / h, high = 1 - top - bottom;
+    // far enough back that the view fits the part of the screen nothing covers. when the walls are in the way, a wider lens does the rest
+    const need = this.span / 2 / Math.max(0.2, Math.min(aspect * (1 - right), high * 2.1));
+    const d = Math.min(FAR, need / Math.tan((LENS * Math.PI) / 360));
+    camera.fov = (Math.atan(need / d) * 360) / Math.PI;
     camera.position.set(this.at.x + Math.sin(this.yaw) * Math.cos(this.pitch) * d, Math.max(0.12, this.at.y + Math.sin(this.pitch) * d), this.at.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d);
     camera.lookAt(this.at);
     camera.aspect = aspect;
-    camera.setViewOffset(1000 * aspect, 1000, 0, (bottom - top) * 500, 1000 * aspect, 1000);
+    camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
     if (this.dome) this.dome.material.uniforms.pixel.value = (camera.fov * Math.PI) / 180 / canvas.height;
     renderer.render(this.scene, camera);
   };

@@ -16,6 +16,8 @@ export type Car = {
   file: string;
   // where the wheels go: how far the axles are from the middle, how high, and how far out
   axles: readonly [front: number, rear: number]; hub: number; out: number;
+  // when the front wheels are smaller: how high they sit, and their size next to the back ones
+  front?: { hub: number; size: number };
   // the size on its tires, and how far out their inner edge is
   tire: string; bead: number;
   // the word on its plates
@@ -211,6 +213,38 @@ export const CARS: readonly Car[] = [
       { id: 'wheel', name: 'Wheel', at: [1.36, 0.4, 0.9], span: 1.9, yaw: 0.35, pitch: 0.08 },
     ],
     from: [{ name: 'Ford technical specifications (dealer copy)', url: 'https://ffperformance.co/wp-content/uploads/2023/04/2024-mustang-technical-specifications.pdf' }, { name: 'KBB', url: 'https://www.kbb.com/ford/mustang/2025/specs/' }, { name: 'AutomotiveTouchup (paint names)', url: 'https://www.automotivetouchup.com/touch-up-paint/ford/2025/mustang' }],
+  },
+  {
+    id: 'corvette', kind: 'Mid engine', brand: 'Chevrolet', name: 'Corvette Stingray', years: 'C8, from 2020', about: 'The engine sits behind the seats, under the glass. A black boomerang behind each door feeds it air.',
+    file: 'c8', axles: [1.361, -1.361], hub: 0.34, out: 0.8, front: { hub: 0.322, size: 0.947 }, tire: '305/30 R20', bead: 0.254, plate: 'CORVETTE',
+    black: ['#0e0f11', 0.24, 0, 1], start: ['wing', 'blade'], paint: { trim: ['#17181a', 0.55, 0], frame: ['#a9aaab', 0.2, 1], amber: ['#d2560a', 0.14, 0, 1] },
+    colors: [
+      { id: 'torch', name: 'Torch Red', color: '#b4101a', finish: 'solid' },
+      { id: 'white', name: 'Arctic White', color: '#e9ebeb', finish: 'solid' },
+      { id: 'black', name: 'Black', color: '#0b0c0e', finish: 'solid' },
+      { id: 'rapid', name: 'Rapid Blue', color: '#1f7fd1', finish: 'solid' },
+      { id: 'riptide', name: 'Riptide Blue', color: '#1a4aa0', finish: 'metallic' },
+      { id: 'purple', name: 'Hysteria Purple', color: '#3a1f63', finish: 'metallic' },
+      { id: 'cacti', name: 'Cacti Green', color: '#5a6549', finish: 'metallic' },
+      { id: 'gray', name: 'Sea Wolf Gray', color: '#6d7274', finish: 'solid' },
+      { id: 'silver', name: 'Blade Silver', color: '#a6abb0', finish: 'metallic' },
+    ],
+    wheels: [
+      { id: 'black', name: 'Black', file: 'c8-wheel', rim: ['#17181a', 0.26, 0.5, 1], swatch: '#1b1c1e' },
+      { id: 'silver', name: 'Silver', file: 'c8-wheel', rim: ['#b4b7ba', 0.28, 0.9, 1], swatch: '#b4b7ba' },
+      { id: 'bronze', name: 'Bronze', file: 'c8-wheel', rim: ['#6b5039', 0.32, 0.9, 1], swatch: '#6b5039' },
+    ],
+    trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'wing', name: 'Spoiler', parts: ['wing'] }, { id: 'blade', name: 'Side blades', parts: ['flare'] }],
+    specs: [['Engine', '6.2 L V8, behind the seats'], ['Power', '490 hp, 495 with the sport exhaust'], ['Length', '182.3 in'], ['Width', '76.1 in'], ['Height', '48.6 in'], ['Wheelbase', '107.2 in'], ['Tires', '245/35 R19 front, 305/30 R20 rear']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.1, 0.5, 0], span: 5.4, yaw: 0.85, pitch: 0.13 },
+      { id: 'side', name: 'Side', at: [0, 0.6, 0], span: 5.7, yaw: 0, pitch: 0.05 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.55, 0], span: 5.2, yaw: -2.3, pitch: 0.17 },
+      { id: 'blade', name: 'Air intake', at: [-0.4, 0.58, 0.85], span: 2, yaw: 0.45, pitch: 0.12 },
+      { id: 'hatch', name: 'Engine glass', at: [-1.2, 0.95, 0], span: 2.6, yaw: -2.4, pitch: 0.6 },
+      { id: 'wheel', name: 'Wheel', at: [-1.361, 0.4, 0.85], span: 1.8, yaw: -0.3, pitch: 0.08 },
+    ],
+    from: [{ name: 'Cars.com', url: 'https://www.cars.com/research/chevrolet-corvette-2026/specs/475563/' }, { name: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)' }],
   },
   {
     id: 'm3', kind: 'Sedan', brand: 'BMW', name: 'M3 Competition', years: 'G80, from 2025', about: 'Two tall grilles, wide arches, a vent behind each front wheel and four pipes.',

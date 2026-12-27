@@ -96,6 +96,8 @@ export class Stage {
       for (const x of car.axles) for (const side of [1, -1]) {
         const w = one.clone();
         w.position.set(x, car.hub, car.out * side);
+        // some cars have smaller wheels in front
+        if (car.front && x > 0) { w.position.y = car.front.hub; w.scale.setScalar(car.front.size); }
         // the far side is the same wheel turned around
         w.rotation.y = side > 0 ? 0 : Math.PI;
         this.holder.add(w);

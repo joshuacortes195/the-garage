@@ -203,6 +203,8 @@ def m3(out):
         b = Block((x0, 260, 600), (x1, 1015, 930), 4.0)
         f = both(shell(b, 26), look(b, d_) + GAP / 2, 5)
         f = cut(f, look(b, glass_), 5)
+        # the door stops at the windshield too
+        f = cut(f, np.maximum(above(b, screen), 900 - b.y), 5)
         w = half(b.x, b.y)
         # a round scoop behind each handle
         scoop = (np.sqrt(((b.x - hx) / 66) ** 2 + ((b.y - hy) / 46) ** 2 + ((b.z - w - 4) / 17) ** 2) - 1) * 16
@@ -320,7 +322,7 @@ def m3(out):
         f = body(b, 3)
         add("rubber", skin(b, both(both(f, -f - 10, 1), np.maximum(d - 6, -d - 26), 4), n, shape=lambda q: body(q, 3)))
     holes = lambda q: np.minimum(np.minimum(look(q, glass_), above(q, screen)), above(q, back_glass) + np.where(q.x > -1100, 200, 0))
-    cabin(add, body, holes, **ROOM, hip=(-420, 420, -365), rear=(-1130, 460, 1080, 440), wheel=(255, 800, -365), dash=(460, 880), wide=850, tall=620, view=(150, 1235), top=1440)
+    cabin(add, body, holes, **ROOM, hip=(-420, 420, -365), rear=(-1130, 460, 1080, 440), wheel=(255, 800, -365), dash=(460, 880), wide=850, tall=620, view=(150, 1235), top=1440, stick=False)
     # cowl and wipers
     b = Block((640, 880, -780), (1040, 1010, 780), 4)
     f = body(b, 14)

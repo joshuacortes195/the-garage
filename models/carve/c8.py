@@ -196,6 +196,8 @@ def c8(out):
     f = cut(f, look(b, glass_), 5)
     f = cut(f, look(b, BLADE) - 2, 3)
     f = cut(f, look(b, mouth), 5)
+    # the door stops at the windshield too
+    f = cut(f, np.maximum(above(b, screen), 760 - b.y), 5)
     add("paint", pair(skin(b, f, 34000, shape=body)))
     # front fender, up to the hood
     b = Block((820, 150, 380), (2110, 900, 970), 4.6)
@@ -324,7 +326,7 @@ def c8(out):
     ribs = 9 * (np.abs((b.x / 70) % 1 - 0.5) < 0.2) * (az > 90) * (az < 250)
     add("dash", skin(b, cover + ribs, 5000))
     holes = lambda q: np.minimum(np.minimum(look(q, glass_), above(q, screen)), above(q, back) + np.where(q.x > -560, 200, 0))
-    cabin(add, body, holes, **ROOM, hip=(-90, 255, -355), wheel=(430, 660, -355), dash=(620, 730), wide=840, tall=530, view=(420, 1090), top=1250)
+    cabin(add, body, holes, **ROOM, hip=(-90, 255, -355), wheel=(430, 660, -355), dash=(620, 730), wide=840, tall=530, view=(420, 1090), top=1250, stick=False)
     # wipers
     for z0 in (40, 560):
         spots = [np.array([x, 0, z]) for x, z in ((1268, z0 - 10), (1262, z0 - 260), (1236, z0 - 500))]

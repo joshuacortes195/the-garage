@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kinds, paintsOf, picksOf, readBuild, startBuild, writeBuild, type Build, type Car } from './catalog.ts';
+import type { Door } from './door.ts';
 import { Stage } from './stage.ts';
 
 const TABS = [['paint', 'Paint'], ['wheels', 'Wheels'], ['parts', 'Parts'], ['trim', 'Trim'], ['numbers', 'Numbers']] as const;
@@ -9,7 +10,7 @@ const SIDEWAYS = matchMedia('(max-height: 520px) and (orientation: landscape)');
 const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
 type Tab = (typeof TABS)[number][0];
 
-export function App() {
+export function App({ door }: { door: Door | null }) {
   const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [tab, setTab] = useState<Tab>('paint');
@@ -24,6 +25,8 @@ export function App() {
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
     const measure = () => s.setCovered(SIDEWAYS.matches ? 1 - work.current!.getBoundingClientRect().left / innerWidth : 0, top.current!.getBoundingClientRect().bottom / innerHeight, 1 - looks.current!.getBoundingClientRect().top / innerHeight);
     measure();
+    // the camera walks in as the door goes up
+    door?.whenOpen(() => s.arrive());
     const watch = new ResizeObserver(measure);
     watch.observe(work.current!);
     watch.observe(top.current!);
@@ -32,14 +35,15 @@ export function App() {
     const hash = () => { setBuild(readBuild(location.hash)); setView('front'); };
     addEventListener('hashchange', hash);
     return () => { watch.disconnect(); removeEventListener('resize', measure); removeEventListener('hashchange', hash); s.dispose(); stage.current = null; };
-  }, []);
+  }, [door]);
 
   const put = useCallback(async (b: Build) => {
     const slow = setTimeout(() => setState('loading'), 150);
     const ok = await stage.current?.show(b);
     clearTimeout(slow);
     setState(ok ? 'ready' : 'failed');
-  }, []);
+    door?.ready();
+  }, [door]);
   // the link in the address bar always matches the car on the floor
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
   useEffect(() => { stage.current?.look(car.views[0], true); }, [car]);

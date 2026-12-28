@@ -62,6 +62,13 @@ h1 { font: 700 clamp(44px, 6vw, 84px)/0.92 'Barlow Semi Condensed', 'Barlow', sa
 .switches button:first-of-type { border-radius: 6px 0 0 6px; border-right: 0; }
 .switches button:last-of-type { border-radius: 0 6px 6px 0; }
 .switches button[aria-pressed='true'] { background: var(--paper); border-color: var(--paper); color: var(--steel); }
+/* parts you can swap: a name, its choices, and a line about the one that's on */
+.swaps { display: flex; flex-wrap: wrap; gap: 12px 30px; }
+.swaps legend { padding: 0; margin-bottom: 7px; font-weight: 600; }
+.swaps fieldset div { display: flex; flex-wrap: wrap; gap: 6px; }
+.swaps button { min-height: 44px; padding: 0 14px; border: 1px solid #4a4e52; border-radius: 6px; background: none; color: var(--paper); font-weight: 600; }
+.swaps button[aria-pressed='true'] { background: var(--paper); border-color: var(--paper); color: var(--steel); }
+.swaps p { margin-top: 6px; font-size: 14px; color: var(--dim); }
 dl { flex: 2; display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: 8px 28px; font-variant-numeric: tabular-nums; }
 dt { color: var(--dim); font-size: 14px; }
 dd { font-weight: 600; line-height: 1.25; }

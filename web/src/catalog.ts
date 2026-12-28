@@ -9,6 +9,10 @@ export type Color = { id: string; name: string; color: string; finish: 'solid' |
 export type Wheel = { id: string; name: string; file: string; rim: Paint; lip?: Paint; swatch: string };
 // parts that can be black or match the body
 export type Trim = { id: string; name: string; parts: readonly string[] };
+// a spot on the car where you can swap the part. the first pick is what the factory put there.
+// a pick with a file brings its own part, one without just leaves the spot empty. quiet is the trim it leaves nothing to paint on
+export type Pick = { id: string; name: string; note: string; file?: string; quiet?: string };
+export type Spot = { id: string; name: string; view: string; picks: readonly Pick[] };
 // a spot the camera can go to, in metres: where it looks, how far around it, and from which side
 export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number };
 export type Car = {
@@ -28,6 +32,8 @@ export type Car = {
   paint?: Record<string, Paint>; black?: Paint;
   // the trims that start out black. all of them unless it says so
   start?: readonly string[];
+  // parts you can swap
+  kit?: readonly Spot[];
   colors: readonly Color[]; wheels: readonly Wheel[]; trims: readonly Trim[];
   specs: readonly Spec[]; views: readonly View[];
   from: readonly { name: string; url: string }[];
@@ -36,13 +42,14 @@ export type Car = {
 // what each part is made of, which decides its grain
 export const STUFF: Record<string, Stuff> = {
   paint: 'paint', roof: 'paint', hood: 'paint', wing: 'paint', stripe: 'paint', flare: 'paint', bumper: 'paint', door: 'paint',
-  trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
+  carbon: 'carbon', fin: 'metal', trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
   red: 'lens', lamp: 'lens', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#242528', 0.6, 0], glass: ['#0b0e10', 0.02, 0], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
   red: ['#c00a16', 0.18, 0, 1], deep: ['#3d0206', 0.2, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#2b2b2c', 0.78, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
+  carbon: ['#1d1e20', 0.38, 0.3, 1], fin: ['#3b3d40', 0.5, 0.8],
   marker: ['#d9790f', 0.2, 0, 1], guard: ['#b4b6b8', 0.38, 0.85],
   // the inside
   seat: ['#1f2022', 0.5, 0], dash: ['#232427', 0.62, 0], carpet: ['#17181a', 0.95, 0], liner: ['#6a6965', 0.95, 0], gauge: ['#0a0a0b', 0.3, 0], screen: ['#0c1016', 0.08, 0], mirror: ['#d8dadc', 0.03, 1], cover: ['#ffffff', 0.02, 0], beam: ['#ffffff', 0.05, 0],
@@ -332,6 +339,21 @@ export const CARS: readonly Car[] = [
       { id: 'y', name: 'Split spoke, BBS SR style', file: 'skyline-y', rim: ['#6a6d71', 0.3, 0.9, 1], swatch: '#6a6d71' },
     ],
     trims: [{ id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'wing', name: 'Wing', parts: ['wing'] }],
+    kit: [
+      { id: 'nose', name: 'Front end', view: 'front', picks: [
+        { id: 'stock', name: 'Factory', note: 'V-Spec II bumper and fenders' },
+        { id: 'ztune', name: 'Z-Tune style', note: 'Wide fenders, open intercooler and a carbon splitter', file: 'skyline-ztune' },
+      ] },
+      { id: 'hood', name: 'Hood', view: 'front', picks: [
+        { id: 'stock', name: 'Factory', note: 'One small scoop on the left' },
+        { id: 'vented', name: 'Vented', note: 'Five slats that let hot air out', file: 'skyline-vented' },
+      ] },
+      { id: 'wing', name: 'Wing', view: 'back', picks: [
+        { id: 'stock', name: 'Factory', note: 'The one it came with' },
+        { id: 'gt', name: 'GT wing, Voltex style', note: 'Carbon, 1,600 mm wide', file: 'skyline-gtwing', quiet: 'wing' },
+        { id: 'none', name: 'None', note: 'Bare trunk', quiet: 'wing' },
+      ] },
+    ],
     specs: [['Engine', '2.6 L twin turbo six'], ['Power', '280 PS advertised'], ['Length', '181.1 in'], ['Width', '70.1 in'], ['Height', '53.5 in'], ['Wheelbase', '104.9 in'], ['Track', '58.3 in front, 58.7 in rear'], ['Tires', '245/40ZR18'], ['Weight', '3,439 lb']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.54, 0], span: 5.2, yaw: 0.85, pitch: 0.13 },
@@ -383,8 +405,10 @@ export function kinds(): [kind: string, cars: Car[]][] {
 }
 
 // what someone has put together. black lists the trims that aren't body color
-export type Build = { car: string; color: string; wheel: string; black: readonly string[] };
-export const startBuild = (c: Car): Build => ({ car: c.id, color: c.colors[0].id, wheel: c.wheels[0].id, black: c.start ?? c.trims.map((t) => t.id) });
+// fit has one pick for every spot on the car, in the same order
+export type Build = { car: string; color: string; wheel: string; black: readonly string[]; fit: readonly string[] };
+export const picksOf = (c: Car, fit: readonly string[]): Pick[] => (c.kit ?? []).map((s, i) => s.picks.find((p) => p.id === fit[i]) ?? s.picks[0]);
+export const startBuild = (c: Car): Build => ({ car: c.id, color: c.colors[0].id, wheel: c.wheels[0].id, black: c.start ?? c.trims.map((t) => t.id), fit: picksOf(c, []).map((p) => p.id) });
 
 // reads a build out of a link. anything unknown falls back to how the car starts
 export function readBuild(text: string): Build {
@@ -392,9 +416,9 @@ export function readBuild(text: string): Build {
   const car = CARS.find((c) => c.id === q.get('car')) ?? CARS[0], start = startBuild(car);
   const pick = (list: readonly { id: string }[], id: string | null, other: string) => (list.some((x) => x.id === id) ? id! : other);
   const black = q.get('black');
-  return { car: car.id, color: pick(car.colors, q.get('color'), start.color), wheel: pick(car.wheels, q.get('wheel'), start.wheel), black: black === null ? start.black : car.trims.map((t) => t.id).filter((id) => black.split('.').includes(id)) };
+  return { car: car.id, color: pick(car.colors, q.get('color'), start.color), wheel: pick(car.wheels, q.get('wheel'), start.wheel), black: black === null ? start.black : car.trims.map((t) => t.id).filter((id) => black.split('.').includes(id)), fit: picksOf(car, q.get('fit')?.split('.') ?? []).map((p) => p.id) };
 }
-export const writeBuild = (b: Build) => `#${new URLSearchParams({ car: b.car, color: b.color, wheel: b.wheel, black: b.black.join('.') || 'none' })}`;
+export const writeBuild = (b: Build) => `#${new URLSearchParams({ car: b.car, color: b.color, wheel: b.wheel, black: b.black.join('.') || 'none', ...(b.fit.length ? { fit: b.fit.join('.') } : {}) })}`;
 
 // the paint of every part for a build
 export function paintsOf(b: Build): { car: Car; wheel: Wheel; color: Color; paint: Record<string, Paint> } {

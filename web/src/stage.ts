@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { STUFF, paintsOf, type Build, type Paint, type View } from './catalog.ts';
+import { STUFF, paintsOf, picksOf, type Build, type Paint, type View } from './catalog.ts';
 import { openRoom, type Room } from './room.ts';
 import { made, plateWords, tireWords } from './surface.ts';
 
@@ -19,11 +19,13 @@ function load(name: string): Promise<THREE.Group> {
       scene.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
       for (const o of parts) {
         // the part's name rides on its material
-        const part = (o.material as THREE.Material).name, stuff = STUFF[part] ?? 'plain';
+        // ones you can swap have their spot in front, like hood:paint
+        const [part, spot = ''] = (o.material as THREE.Material).name.split(':').reverse(), stuff = STUFF[part] ?? 'plain';
         const look: Look = { flake: { value: 0 }, tint: { value: part === 'cover' ? 0.03 : part === 'beam' ? 0.16 : 0.3 }, ring: { value: new THREE.Vector2(0.2, 0.35) }, words: { value: new THREE.Texture() } };
         const m = new THREE.Mesh(metres(o.geometry, o.matrixWorld), made(stuff, look));
         m.userData.look = look;
         m.name = part;
+        m.userData.spot = spot;
         if (stuff === 'glass' || stuff === 'ribbed') m.renderOrder = 2;
         done.add(m);
       }
@@ -86,13 +88,16 @@ export class Stage {
   // puts a build in the garage. says false when a file couldn't load
   async show(build: Build): Promise<boolean> {
     const { car, wheel, paint } = paintsOf(build);
-    const key = this.wanted = JSON.stringify(build);
+    const key = this.wanted = JSON.stringify(build), picks = picksOf(car, build.fit);
     try {
-      const [body, one, shade, room] = await Promise.all([load(car.file), load(wheel.file), this.shade(car.file), this.room]);
+      const [body, one, shade, room, ...extra] = await Promise.all([load(car.file), load(wheel.file), this.shade(car.file), this.room, ...picks.flatMap((p) => (p.file ? [load(p.file)] : []))]);
       if (this.wanted !== key) return true;
       this.holder.clear();
       this.wake = 9;
-      this.holder.add(body);
+      this.holder.add(body, ...extra);
+      // the factory part steps aside when something else is in its spot
+      const taken = (car.kit ?? []).filter((s, i) => picks[i] !== s.picks[0]).map((s) => s.id);
+      for (const o of body.children) o.visible = !taken.includes(o.userData.spot as string);
       for (const x of car.axles) for (const side of [1, -1]) {
         const w = one.clone();
         w.position.set(x, car.hub, car.out * side);
@@ -108,7 +113,7 @@ export class Stage {
         w.rotation.y = -Math.PI / 2;
         this.holder.add(w);
       }
-      for (const group of [body, one]) for (const o of group.children) dress(o as THREE.Mesh, paint[o.name]);
+      for (const group of [body, one, ...extra]) for (const o of group.children) dress(o as THREE.Mesh, paint[o.name]);
       // the size on the side of the tire, stretched between the rim and the tread
       for (const o of one.children) if (o.name === 'tire') {
         const u = lookOf(o), g = (o as THREE.Mesh).geometry.boundingBox!;

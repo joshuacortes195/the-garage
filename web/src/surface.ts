@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // what things are made of. every part gets the small flaws its real material has, drawn from where a spot is on the part, in metres
 
-export type Stuff = 'paint' | 'plastic' | 'tire' | 'metal' | 'disc' | 'leather' | 'cloth' | 'glass' | 'ribbed' | 'lens' | 'plate' | 'plain';
+export type Stuff = 'paint' | 'plastic' | 'tire' | 'metal' | 'disc' | 'leather' | 'cloth' | 'glass' | 'ribbed' | 'lens' | 'plate' | 'carbon' | 'plain';
 
 const TOOLS = `
   varying vec3 vP;
@@ -55,6 +55,14 @@ const LOOK: Record<Stuff, string> = {
     float dust = smoothstep(0.35, 0.8, wear) * 0.5 + 0.5 * (1.0 - side);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.052, 0.049, 0.045), 0.55 * dust) * (1.0 + 0.5 * word);
     roughnessFactor = clamp(roughnessFactor + (wear - 0.5) * 0.2 - 0.1 * word, 0.3, 1.0);`,
+  // woven threads under a clear coat, each one shines along its own way
+  carbon: `
+    vec3 way = abs(normalize(vObj)); vec2 at = way.y > 0.6 ? vP.xz : way.x > way.z ? vP.zy : vP.xy;
+    vec2 cell = floor(at / 0.0026), in_ = fract(at / 0.0026) - 0.5;
+    float over = step(2.0, mod(cell.x + cell.y, 4.0)), near = 1.0 - smoothstep(0.0009, 0.0028, px);
+    vec3 along = (viewMatrix * vec4(way.x > 0.6 ? 0.0 : 1.0, 0.0, way.x > 0.6 ? 1.0 : 0.0, 0.0)).xyz, over_ = (viewMatrix * vec4(0.0, way.y > 0.6 ? 0.0 : 1.0, way.y > 0.6 ? 1.0 : 0.0, 0.0)).xyz;
+    normal = normalize(normal + near * (over > 0.5 ? over_ * (0.18 + 0.5 * in_.y) : along * (0.18 + 0.5 * in_.x)) * 0.8);
+    diffuseColor.rgb *= mix(1.0, over > 0.5 ? 1.5 : 0.6, near);`,
   metal: `
     float wear = grain(vP * 40.0) * 0.6 + grain(vP * 160.0) * 0.4;
     roughnessFactor = clamp(roughnessFactor * (0.8 + 0.4 * wear), 0.02, 1.0);`,

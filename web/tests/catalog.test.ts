@@ -25,13 +25,21 @@ describe('the garage', () => {
       const { paint } = paintsOf({ ...startBuild(c), wheel: w.id });
       for (const file of [c.file, w.file]) {
         const { names, text } = partsIn(file);
-        for (const n of names) expect(paint[n], `${file} ${n}`).toBeDefined();
+        for (const n of names) expect(paint[n.split(':').at(-1)!], `${file} ${n}`).toBeDefined();
         expect(text).not.toMatch(/\/Users\//);
       }
     }
+    // parts you can swap: the factory one is in the car's own file, the rest bring theirs
+    const spots = partsIn(c.file).names.flatMap((n) => (n.includes(':') ? [n.split(':')[0]] : []));
+    expect([...new Set(spots)].sort()).toEqual((c.kit ?? []).map((s) => s.id).sort());
+    for (const s of c.kit ?? []) {
+      expect(c.views.map((v) => v.id)).toContain(s.view);
+      expect(s.picks[0].file).toBeUndefined();
+      for (const p of s.picks) if (p.file) for (const n of partsIn(p.file).names) expect(paintsOf(startBuild(c)).paint[n], `${p.file} ${n}`).toBeDefined();
+    }
     // the soft shadow it throws on the floor
     expect(existsSync(`public/models/${c.file}-shade.png`)).toBe(true);
-    for (const t of c.trims) for (const p of t.parts) expect(partsIn(c.file).names).toContain(p);
+    for (const t of c.trims) for (const p of t.parts) expect(partsIn(c.file).names.map((n) => n.split(':').at(-1))).toContain(p);
   });
   it('lists every car once, with a picture', () => {
     const listed = kinds().flatMap(([, cars]) => cars.map((c) => c.id));
@@ -44,9 +52,16 @@ describe('the garage', () => {
 describe('a link to a build', () => {
   it('comes back the same', () => {
     for (const c of CARS) for (const color of c.colors) for (const wheel of c.wheels) for (const black of [[], c.trims.map((t) => t.id), c.trims.slice(0, 1).map((t) => t.id)]) {
-      const b = { car: c.id, color: color.id, wheel: wheel.id, black };
+      const b = { car: c.id, color: color.id, wheel: wheel.id, black, fit: startBuild(c).fit };
       expect(readBuild(writeBuild(b))).toEqual(b);
     }
+  });
+  it('keeps swapped parts, and drops ones the car never had', () => {
+    const sky = readBuild('#car=skyline&fit=ztune.vented.gt');
+    expect(sky.fit).toEqual(['ztune', 'vented', 'gt']);
+    expect(readBuild(writeBuild(sky))).toEqual(sky);
+    expect(readBuild('#car=skyline&fit=gt.what').fit).toEqual(['stock', 'stock', 'stock']);
+    expect(readBuild('#car=g63&fit=ztune').fit).toEqual([]);
   });
   it('falls back when something in it is wrong', () => {
     expect(readBuild('')).toEqual(startBuild(CARS[0]));

@@ -235,8 +235,9 @@ SHADE = (3600.0, 2200.0, 720, 440)
 
 
 # real shading: follows rays of light from every spot on the car and counts how many get out.
-# with shadow set, also works out the shadow on the floor and saves it there
-def light(parts, ground=0.0, rays=160, shadow=None):
+# with shadow set, also works out the shadow on the floor and saves it there. floor reads one that's already saved,
+# and only picks which parts get shaded, the rest just stand in the way
+def light(parts, ground=0.0, rays=160, shadow=None, floor=None, only=None):
     from embreex import rtcore_scene
     from embreex.mesh_construction import TriangleMesh
     scene = rtcore_scene.EmbreeScene()
@@ -254,6 +255,9 @@ def light(parts, ground=0.0, rays=160, shadow=None):
         # it fades to plain floor before the picture ends
         edge = np.minimum(np.minimum(x + lx, lx - x), np.minimum(z + lz, lz - z)) / 500
         Image.fromarray(np.uint8(np.round((1 + (lit - 1) * np.clip(edge, 0, 1)) * 255))).save(shadow, optimize=True)
+    if floor:
+        from PIL import Image
+        lit = np.asarray(Image.open(floor), np.float32) / 255
     def look(v, n):
         # triangles often share a spot, each one only gets traced once
         v = v.astype(np.float32)
@@ -262,6 +266,8 @@ def light(parts, ground=0.0, rays=160, shadow=None):
         _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
         return trace(scene, v[first] + n[first].astype(np.float32) * 2.5, n[first], fan(rays), (ground, lit))[back.reshape(-1)]
     for name, p in parts.items():
+        if only is not None and name not in only:
+            continue
         v, n, f = p["pos"], p["nor"], np.asarray(p["tri"])
         # a big flat face only has corners at its dark edges, so it gets some in the middle first
         for _ in range(6):

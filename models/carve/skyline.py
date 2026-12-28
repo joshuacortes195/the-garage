@@ -1,4 +1,5 @@
 # a nissan skyline gt-r v-spec ii, the r34. x runs toward the front with zero halfway between the axles, y up from the ground, z out to the right. millimetres
+import pickle
 import sys
 
 import numpy as np
@@ -60,9 +61,10 @@ def deck(x, z):
     return DECK(x) - (44 * front + 20) * (a / 800) ** 2 + 9 * front * ramp(fold + 40, fold - 40, a) * ramp(2180, 1900, x)
 
 
-def low(b, inset=0.0):
+# side is how wide the car is at a spot. a wider set of fenders brings its own
+def low(b, inset=0.0, side=half):
     a = np.abs(b.z) / 1000
-    f = both(np.abs(b.z) - half(b.x, b.y), b.y - deck(b.x, b.z), 74)
+    f = both(np.abs(b.z) - side(b.x, b.y), b.y - deck(b.x, b.z), 74)
     # from above the bumper is squarer than the lights over it
     k = ramp(560, 620, b.y)
     bow = (1 - k) * (120 * a ** 2 + 520 * a ** 4) + k * (182 * a ** 2 + 747 * a ** 4)
@@ -84,8 +86,8 @@ def top(b, inset=0.0):
     return both(f, np.maximum(b.x - 980, -1720 - b.x), 20) + inset
 
 
-def body(b, inset=0.0):
-    return join(low(b), top(b), 40) + inset
+def body(b, inset=0.0, side=half):
+    return join(low(b, side=side), top(b), 40) + inset
 
 
 S = Sheet((-2400, 100), (2400, 1450), 4.0)
@@ -168,7 +170,9 @@ def star(rim, face, dish=30):
 
 def skyline(out):
     parts = {}
-    add = lambda name, *p: parts.setdefault(name, []).extend(p)
+    # parts you can swap carry the name of their spot in front, like hood:paint
+    spot = [""]
+    add = lambda name, *p: parts.setdefault(spot[0] + name, []).extend(p)
     door, glass_, f_open, r_open = (S.outline(o) for o in (DOOR, GLASS, FRONT_OPEN, REAR_OPEN))
     lid, screen, back_glass, trunk = (U.outline(o) for o in (HOOD, SCREEN, BACK, TRUNK))
     grille = F.outline(rounded(across((316, 674), (322, 558)), [10, 16, 16, 10]))
@@ -191,6 +195,7 @@ def skyline(out):
     f = cut(f, look(b, glass_), 5)
     add("paint", pair(skin(b, cut(f, cup(b, half, -385, 822, wide=84), 4), 20000, shape=body)))
     # front fender, from the door to the headlight
+    spot[0] = "nose:"
     b = Block((640, 225, 380), (2190, 990, 920), 4.4)
     f = both(shell(b), np.maximum(-look(b, door) + GAP / 2, 640 - b.x), 4)
     f = both(f, np.where(b.x > 1480, fender_end(b) + GAP / 2, 377 - b.y), 3)
@@ -201,6 +206,7 @@ def skyline(out):
     f = cut(f, np.maximum(above(b, screen), 900 - b.y), 5)
     f = cut(f, np.maximum(np.maximum(640 - b.x, b.x - 905), np.maximum(b.z - 660, 900 - b.y)), 2)
     add("paint", pair(skin(b, f, 20000, shape=body)))
+    spot[0] = ""
     # back corner, up into the roof post, with a round fuel door on the right side only
     bumper = lambda b: TAIL_SEAM(b.x).astype(np.float32) - b.y
     # the small panel the lights sit in has its own seam around the corner
@@ -242,6 +248,7 @@ def skyline(out):
     # room for the grille, the headlights and the round lights
     f = cut(f, np.maximum(2060 - b.x, b.y - 690), 5)
     f = cut(f, np.maximum(1690 - b.x, np.maximum(380 - b.z, b.y - 750)), 5)
+    f = cut(f, np.maximum(1960 - b.x, b.y - 450), 5)
     f = cut(f, np.maximum(b.x + 2060, np.maximum(340 - b.z, 720 - b.y)), 5)
     f = cut(f, np.maximum(b.x + 2000, b.y - 440), 5)
     f = both(f, np.where(b.x < -1600, 330, 215) - b.y, 10)
@@ -249,6 +256,7 @@ def skyline(out):
     add("dark", pair(skin(b, f, 12000)))
 
     # ---- hood, roof and back ----
+    spot[0] = "hood:"
     b = Block((740, 640, -730), (2170, 1000, 730), 4.4)
     # one small sunken scoop on the left, it feeds air to the turbos
     duct = U.outline(rounded([(1374, -379), (1379, -303), (1455, -321), (1530, -326), (1464, -362)], [5, 5, 60, 5, 60]))
@@ -260,6 +268,7 @@ def skyline(out):
     d, q = above(b, duct), body(b)
     sunk = 34 * ramp(1530, 1385, b.x) + 4
     add("trim", skin(b, both(np.maximum(q + sunk, -q - sunk - 6), d - 5, 1), 1500))
+    spot[0] = ""
     b = Block((-1010, 980, -640), (330, 1385, 640), 4.6)
     f = shell(b)
     f = cut(f, above(b, screen), 7)
@@ -318,6 +327,7 @@ def skyline(out):
     add("chrome", {"pos": lock["pos"] * [-1, 1, 1] + [-2200, 822, 205], "nor": lock["nor"] * [-1, 1, 1], "tri": lock["tri"][:, ::-1]})
 
     # ---- nose ----
+    spot[0] = "nose:"
     b = Block((1480, 190, -900), (2310, 730, 900), 4.4)
     f = shell(b, 26)
     f = both(f, -above(b, lid) * np.where(b.y > 640, 1, 0) + GAP / 2 - np.where(b.y > 640, 0, 9), 4)
@@ -332,6 +342,7 @@ def skyline(out):
     f = cut(f, lights(b), 5)
     add("paint", skin(b, f, 46000, shape=body))
     for field, low_, high, deep, n in ((grille, 545, 685, 60, 30000), (mouth, 275, 490, 78, 40000)):
+        spot[0] = "nose:" if field is mouth else ""
         b = Block((2090, low_, -340), (2300, high, 340), 2.6)
         d, q = face(b, field), body(b)
         wire = both(both(woven(b.z, b.y), np.abs(q + deep) - 3, 1), d - 4, 1)
@@ -354,6 +365,7 @@ def skyline(out):
     add("gloss", pair(skin(b, both(both(q + 5, -q - 40, 1), np.maximum(d + 1, -d - 6), 2), 3000)))
     add("chrome", pair(skin(b, both(np.abs(q + 34) - 4, d + 3, 1), 900)))
     add("lens", pair(skin(b, both(both(q + 9, -q - 15, 1), d + 6, 2), 1500)))
+    spot[0] = ""
     # headlights: a dark bowl, a small corner light, a wide one and a round one, and a clear cover
     b = Block((1690, 596, 375), (2250, 755, 800), 3.0)
     d, q = face(b, lamp), body(b)
@@ -372,6 +384,7 @@ def skyline(out):
     q = body(b, 2)
     add("cover", pair(skin(b, both(both(both(q, -q - 5, 1), d + 1, 1), front_of(b), 1), 5000, shape=lambda p: body(p, 2))))
     # the carbon splitter
+    spot[0] = "nose:"
     b = Block((1660, 145, -900), (2330, 215, 900), 4.0)
     a = np.abs(b.z) / 1000
     reach = 2262 - 120 * a ** 2 - 520 * a ** 4
@@ -380,6 +393,7 @@ def skyline(out):
     f = both(f, 1690 - b.x, 4)
     add("gloss", skin(b, cut(f, np.maximum(look(b, f_open), 480 - np.abs(b.z)), 4), 10000))
     tag(add, 2292, 392, 1)
+    spot[0] = ""
 
     # ---- tail ----
     # the panel the round lights sit in, between the trunk and the back corner
@@ -437,6 +451,7 @@ def skyline(out):
     add("chrome", skin(b, both(both(np.hypot((b.y - 312) * 1.1, np.clip(np.abs(b.z + 480) - 120, 0, None)) - 80, np.abs(b.x + 1830) - 165, 20), -999 + 0 * b.x, 0), 3000))
 
     # ---- the wing ----
+    spot[0] = "wing:"
     # two feet that sweep back, then a thin curved blade with a black insert and a rounded plate on each end
     b = Block((-2200, 880, 360), (-1830, 1150, 480), 3.0)
     up = np.clip((b.y - 925) / 190, 0, 1)
@@ -459,11 +474,14 @@ def skyline(out):
     add("chrome", pair(moved(spin([(0, 3), (6, 2.6), (7, 0)], sides=24), (-2060, 1122, 682))))
 
     # ---- small things ----
+    spot[0] = ""
     handle(add, half, -385, 822, long=190)
     mirror(add, (440, 975, 872), size=(62, 58, 100), foot=(50, -50, -140), light=None)
+    spot[0] = "nose:"
     b = Block((800, 670, 800), (920, 745, 900), 2.4)
     q = body(b, -4)
     add("lens", pair(skin(b, both(both(q, -q - 12, 1), both(np.abs(b.x - 859) - 34, np.abs(b.y - 710) - 17, 7), 3), 1200)))
+    spot[0] = ""
     # floor and axles
     b = Block((-2000, 150, 0), (1950, 320, 860), 14)
     f = both(both(np.abs(b.x) - 1900, b.z - 640, 40), np.abs(b.y - 220) - 40, 24)
@@ -474,6 +492,9 @@ def skyline(out):
     done = {k: glue(*v) for k, v in parts.items() if v}
     rubber = tire(245, 40, 18)
     done["wheels"] = glue(*[pair(moved(rubber, (s * AXLE, HUB, TRACK))) for s in (1, -1)])
+    # the other front ends, hoods and wings get their shading next to this body
+    with open(f"{out}/skyline.pkl", "wb") as f_:
+        pickle.dump(done, f_)
     light(done, shadow=f"{out}/skyline-shade.png")
     del done["wheels"]
     write(f"{out}/skyline.glb", done)

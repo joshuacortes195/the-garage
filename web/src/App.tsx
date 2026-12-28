@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { kinds, paintsOf, readBuild, startBuild, writeBuild, type Build, type Car } from './catalog.ts';
+import { kinds, paintsOf, picksOf, readBuild, startBuild, writeBuild, type Build, type Car } from './catalog.ts';
 import { Stage } from './stage.ts';
 
-const TABS = [['paint', 'Paint'], ['wheels', 'Wheels'], ['trim', 'Trim'], ['numbers', 'Numbers']] as const;
+const TABS = [['paint', 'Paint'], ['wheels', 'Wheels'], ['parts', 'Parts'], ['trim', 'Trim'], ['numbers', 'Numbers']] as const;
 // a phone on its side: the controls sit on the right instead of along the bottom
 const SIDEWAYS = matchMedia('(max-height: 520px) and (orientation: landscape)');
 // a touch screen with a share menu of its own
@@ -16,7 +16,7 @@ export function App() {
   const [view, setView] = useState('front');
   const [said, setSaid] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), top = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null), list = useRef<HTMLDialogElement>(null);
-  const { car, color, wheel } = paintsOf(build);
+  const { car, color, wheel } = paintsOf(build), picks = picksOf(car, build.fit);
 
   // starts the 3d room once, and tells it how much the controls cover
   useEffect(() => {
@@ -46,7 +46,7 @@ export function App() {
 
   const go = (id: string) => { const v = car.views.find((x) => x.id === id); if (v) { stage.current?.look(v); setView(id); } };
   const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
-  const open = (c: Car) => { list.current?.close(); if (c.id !== car.id) { change(startBuild(c)); setView('front'); } };
+  const open = (c: Car) => { list.current?.close(); if (c.id !== car.id) { change(startBuild(c)); setView('front'); if (tab === 'parts' && !c.kit) setTab('paint'); } };
   // each tab brings the camera to what it changes
   const pick = (t: Tab) => { setTab(t); if (t === 'wheels') go('wheel'); else if (view === 'wheel') go('front'); };
   const share = async () => {
@@ -80,7 +80,7 @@ export function App() {
         </div>
         <div className="work" ref={work}>
           <div className="tabs" role="tablist" aria-label="What to change">
-            {TABS.map(([id, name]) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="drawer" onClick={() => pick(id)}>{name}</button>)}
+            {TABS.filter(([id]) => id !== 'parts' || car.kit).map(([id, name]) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="drawer" onClick={() => pick(id)}>{name}</button>)}
           </div>
           <div className="drawer" id="drawer" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'paint' && <Row label={color.name} note={color.finish === 'solid' ? '' : color.finish}>
@@ -89,8 +89,16 @@ export function App() {
             {tab === 'wheels' && <Row label={wheel.name} note="">
               {car.wheels.map((w) => <button key={w.id} type="button" className="chip" aria-label={w.name} aria-pressed={w.id === wheel.id} onClick={() => change({ wheel: w.id })}><i className="ring" style={{ borderColor: w.swatch }} /></button>)}
             </Row>}
+            {tab === 'parts' && <div className="swaps">
+              {car.kit?.map((s, i) => (
+                <fieldset key={s.id}><legend>{s.name}</legend>
+                  <div>{s.picks.map((p) => <button key={p.id} type="button" aria-pressed={p === picks[i]} onClick={() => { change({ fit: picks.map((x, k) => (k === i ? p.id : x.id)) }); go(s.view); }}>{p.name}</button>)}</div>
+                  <p>{picks[i].note}</p>
+                </fieldset>
+              ))}
+            </div>}
             {tab === 'trim' && <div className="switches">
-              {car.trims.map((t) => {
+              {car.trims.filter((t) => !picks.some((p) => p.quiet === t.id)).map((t) => {
                 const black = build.black.includes(t.id);
                 return (
                   <fieldset key={t.id}><legend>{t.name}</legend>

@@ -42,14 +42,16 @@ export type Car = {
 // what each part is made of, which decides its grain
 export const STUFF: Record<string, Stuff> = {
   paint: 'paint', roof: 'paint', hood: 'paint', wing: 'paint', stripe: 'paint', flare: 'paint', bumper: 'paint', door: 'paint',
-  carbon: 'carbon', fin: 'metal', trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
+  carbon: 'carbon', fin: 'metal', pipe: 'metal', cast: 'metal', cutface: 'plastic', steel: 'metal', poly: 'plastic', redcap: 'plastic', hot: 'metal', fan: 'plastic', trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
   red: 'lens', lamp: 'lens', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#242528', 0.6, 0], glass: ['#0b0e10', 0.02, 0], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
   red: ['#c00a16', 0.18, 0, 1], deep: ['#3d0206', 0.2, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#2b2b2c', 0.78, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
-  carbon: ['#1d1e20', 0.38, 0.3, 1], fin: ['#3b3d40', 0.5, 0.8],
+  pipe: ['#c9cacc', 0.2, 1],
+  // the engine
+  cast: ['#a4a6a8', 0.42, 0.9], cutface: ['#8f1f1c', 0.5, 0.1], steel: ['#8b8d91', 0.3, 1], poly: ['#1c1d1f', 0.5, 0.05], redcap: ['#b3121a', 0.4, 0], hot: ['#8a6a55', 0.42, 0.9], fan: ['#141517', 0.4, 0.1], carbon: ['#1d1e20', 0.38, 0.3, 1], fin: ['#3b3d40', 0.5, 0.8],
   marker: ['#d9790f', 0.2, 0, 1], guard: ['#b4b6b8', 0.38, 0.85],
   // the inside
   seat: ['#1f2022', 0.5, 0], dash: ['#232427', 0.62, 0], carpet: ['#17181a', 0.95, 0], liner: ['#6a6965', 0.95, 0], gauge: ['#0a0a0b', 0.3, 0], screen: ['#0c1016', 0.08, 0], mirror: ['#d8dadc', 0.03, 1], cover: ['#ffffff', 0.02, 0], beam: ['#ffffff', 0.05, 0],
@@ -61,6 +63,38 @@ export function bodyPaint(c: Color): Paint {
 }
 
 export const CARS: readonly Car[] = [
+  {
+    id: 'turbos', kind: 'Rear engine', brand: 'Porsche', name: '911 Turbo S', years: '992, from 2026', about: 'Wide hips, intakes behind the doors, a wing that rises, and a twin turbo flat six hung out behind the back wheels.',
+    file: 'turbos', axles: [1.225, -1.225], hub: 0.356, out: 0.8, front: { hub: 0.343, size: 0.965 }, tire: '325/30 R21', bead: 0.267, plate: 'TURBO S',
+    black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.5, 0], frame: ['#8d9195', 0.24, 0.9], chrome: ['#d5d7d9', 0.12, 1], caliper: ['#e8b400', 0.3, 0, 1], disc: ['#77787c', 0.4, 0.7] },
+    colors: [
+      { id: 'vanadium', name: 'Vanadium Grey', color: '#5b5e67', finish: 'metallic' },
+      { id: 'oak', name: 'Oak Green', color: '#1f3428', finish: 'metallic' },
+      { id: 'guards', name: 'Guards Red', color: '#c20d14', finish: 'solid' },
+      { id: 'yellow', name: 'Racing Yellow', color: '#f2c500', finish: 'solid' },
+      { id: 'silver', name: 'GT Silver', color: '#a3a7aa', finish: 'metallic' },
+      { id: 'gentian', name: 'Gentian Blue', color: '#142a52', finish: 'metallic' },
+      { id: 'shark', name: 'Shark Blue', color: '#0f55b8', finish: 'solid' },
+      { id: 'lugano', name: 'Lugano Blue', color: '#1f5fc4', finish: 'solid' },
+      { id: 'slate', name: 'Slate Grey Neo', color: '#54585a', finish: 'solid' },
+    ],
+    wheels: [
+      { id: 'bronze', name: 'Bronze grey, center lock', file: 'turbos-wheel', rim: ['#6f675b', 0.3, 0.9, 1], lip: ['#8d8372', 0.26, 0.95], swatch: '#7d7466' },
+      { id: 'black', name: 'Black, center lock', file: 'turbos-wheel', rim: ['#141517', 0.34, 0.3, 1], lip: ['#1b1c1e', 0.3, 0.5], swatch: '#1b1c1e' },
+      { id: 'silver', name: 'Silver, center lock', file: 'turbos-wheel', rim: ['#b9bcbf', 0.24, 0.95, 1], lip: ['#cfd1d4', 0.22, 1], swatch: '#b9bcbf' },
+    ],
+    trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'wing', name: 'Wing', parts: ['wing'] }],
+    specs: [['Engine', '3.6 L twin turbo flat six, hybrid'], ['Power', '701 hp'], ['Torque', '590 lb-ft'], ['0 to 60', '2.4 s'], ['Top speed', '200 mph'], ['Length', '4,551 mm'], ['Width', '1,900 mm'], ['Height', '1,305 mm'], ['Wheelbase', '2,450 mm'], ['Brakes', 'Carbon ceramic, 16.5 in front'], ['Tires', '255/35 R20 front, 325/30 R21 rear'], ['Weight', '3,829 lb']],
+    views: [
+      { id: 'front', name: 'Front', at: [0.1, 0.55, 0], span: 5.2, yaw: 0.85, pitch: 0.13 },
+      { id: 'side', name: 'Side', at: [0, 0.62, 0], span: 5.6, yaw: 0, pitch: 0.05 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.6, 0], span: 5, yaw: -2.3, pitch: 0.17 },
+      { id: 'wing', name: 'Wing', at: [-1.8, 0.85, 0], span: 2.4, yaw: -2.5, pitch: 0.32 },
+      { id: 'pipes', name: 'Exhaust', at: [-2.2, 0.38, 0.45], span: 1.5, yaw: -2.0, pitch: 0.1 },
+      { id: 'wheel', name: 'Wheel', at: [-1.225, 0.4, 0.85], span: 1.8, yaw: -0.3, pitch: 0.08 },
+    ],
+    from: [{ name: 'Porsche', url: 'https://newsroom.porsche.com/dam/jcr%3Afb3bbe09-bf25-4d9b-8a9e-15183ffa36ff/PAG_Porsche_911_Turbo_S_EN.pdf.PDF' }, { name: 'KBB', url: 'https://www.kbb.com/car-news/2026-porsche-911-turbo-s-now-makes-over-700-hp' }],
+  },
   {
     id: 'g63', kind: 'SUV', brand: 'Mercedes-AMG', name: 'G 63', years: '2025 on', about: 'A box on wheels with 577 horsepower, round lights and a spare on the back door.',
     file: 'g63', axles: [1.445, -1.445], hub: 0.397, out: 0.848, tire: '295/40 R22', bead: 0.279, plate: 'G 63',

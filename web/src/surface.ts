@@ -71,6 +71,8 @@ const LOOK: Record<Stuff, string> = {
     float r = length(vP.xy), ring_ = grain(vec3(r * 2600.0, 3.0, vP.z * 9.0)) * 0.6 + grain(vec3(r * 700.0, 9.0, 1.0)) * 0.4;
     roughnessFactor = clamp(0.2 + 0.36 * ring_, 0.05, 1.0);
     diffuseColor.rgb *= 0.72 + 0.4 * ring_;
+    // when it's hot it glows, most where the pads run
+    totalEmissiveRadiance *= smoothstep(0.085, 0.15, r) * (0.55 + 0.75 * ring_) * mix(vec3(0.7, 0.5, 0.0), vec3(1.5, 9.0, 0.0), smoothstep(0.125, 0.20, r) * (0.7 + 0.5 * ring_));
     normal = bumped(normal, 0.00002 * ring_ * (1.0 - smoothstep(0.0004, 0.002, px)), faceDirection);`,
   leather: `
     float near = 1.0 - smoothstep(0.0006, 0.0025, px), wear = grain(vP * 17.0);

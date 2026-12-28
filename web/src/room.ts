@@ -30,11 +30,11 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
   const dome = new THREE.Mesh(shape(), new THREE.ShaderMaterial({
     side: THREE.DoubleSide, depthWrite: false, depthTest: false,
     uniforms: {
-      photo: { value: photo }, grit: { value: grit }, shade: { value: null }, box: { value: new THREE.Vector4(0, 0, 1, 1) }, shaded: { value: 0 }, pixel: { value: 0.0005 }, soft: { value: 1 },
+      photo: { value: photo }, grit: { value: grit }, shade: { value: null }, box: { value: new THREE.Vector4(0, 0, 1, 1) }, shaded: { value: 0 }, pixel: { value: 0.0005 }, soft: { value: 1 }, lit: { value: 1 },
     },
     vertexShader: 'varying vec3 p; void main() { p = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
     fragmentShader: `
-      uniform sampler2D photo, grit, shade; uniform vec4 box; uniform float pixel, soft, shaded;
+      uniform sampler2D photo, grit, shade; uniform vec4 box; uniform float pixel, soft, shaded, lit;
       varying vec3 p;
       // back from the squeezed jpg to real light
       vec3 open(vec2 u, float lod) { vec3 c = pow(textureLod(photo, u, lod).rgb, vec3(2.2)); return c / (1.004 - c); }
@@ -59,7 +59,7 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
           vec2 q = (p.xz - box.xy) / box.zw * 0.5 + 0.5;
           if (shaded > 0.5 && all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) c *= mix(vec3(1.0), vec3(0.015, 0.016, 0.018) + texture2D(shade, q).r, 1.0);
         }
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * lit, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

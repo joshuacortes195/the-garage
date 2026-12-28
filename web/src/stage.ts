@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { STUFF, paintsOf, picksOf, type Build, type Paint, type View } from './catalog.ts';
+import { PAINT, STUFF, paintsOf, picksOf, type Build, type Paint, type View } from './catalog.ts';
+import { Drive, ENGINE, LANDED } from './drive.ts';
 import { openRoom, type Room } from './room.ts';
 import { made, plateWords, tireWords } from './surface.ts';
 
@@ -68,8 +69,8 @@ export class Stage {
   private pitch = 0.12; private wantPitch = 0.12;
   // how much of the right, top and bottom of the screen the controls cover
   private covered: [number, number, number] = [0, 0, 0];
-  // how lazily the camera follows, in seconds. walking in is slower than everything else
-  private lazy = 0.16;
+  // the way in: the engine on its way, the film, and how far into it we are
+  private engine: Promise<THREE.Group[]> | null = null; private film: Drive | null = null; private time = 0; private rolling = false; private wheels: THREE.Object3D[] = [];
   private last = 0; private frame = 0;
   // frames still to draw before it can rest, and how sharp it draws while moving
   private wake = 9; private sharp = 1; private slow = 0; private size = '';
@@ -80,6 +81,7 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.35;
+    this.renderer.localClippingEnabled = true;
     this.scene.add(this.holder);
     this.room = openRoom(this.renderer).then((r) => { this.scene.environment = r.light; this.dome = r.dome; this.scene.add(r.dome); this.wake = 9; return r; });
     this.room.catch(() => {});
@@ -95,6 +97,7 @@ export class Stage {
       const [body, one, shade, room, ...extra] = await Promise.all([load(car.file), load(wheel.file), this.shade(car.file), this.room, ...picks.flatMap((p) => (p.file ? [load(p.file)] : []))]);
       if (this.wanted !== key) return true;
       this.holder.clear();
+      this.wheels = [];
       this.wake = 9;
       this.holder.add(body, ...extra);
       // the factory part steps aside when something else is in its spot
@@ -108,6 +111,7 @@ export class Stage {
         // the far side is the same wheel turned around
         w.rotation.y = side > 0 ? 0 : Math.PI;
         this.holder.add(w);
+        this.wheels.push(w);
       }
       if (car.spare) {
         const w = one.clone();
@@ -134,6 +138,16 @@ export class Stage {
       const u = room.dome.material.uniforms;
       u.shade.value = shade; u.shaded.value = 1;
       u.box.value.set(...SHADE);
+      // the first car also gets its engine, when the film is on
+      if (this.engine && !this.film) {
+        const coming = this.engine, parts = await coming;
+        if ((this.engine as unknown) === coming && this.wanted === key) {
+          for (const p of parts) for (const o of p.children) dress(o as THREE.Mesh, PAINT[o.name]);
+          this.film = new Drive(parts, body, this.wheels);
+          this.scene.add(this.film.group);
+          await this.renderer.compileAsync(this.scene, this.camera);
+        }
+      }
       return true;
     } catch { return false; }
   }
@@ -145,16 +159,12 @@ export class Stage {
     return t;
   }
 
-  // starts further out and low to the floor, then walks up to the view that's already set
-  arrive() {
-    if (this.still.matches) return;
-    this.lazy = 0.5;
-    this.span = this.wantSpan * 1.45; this.yaw = this.wantYaw + 0.5; this.pitch = 0.02;
-    this.wake = 9;
-  }
+  // the film: load its engine, roll it once everything is here, and cut to the page at any moment
+  load() { this.engine = Promise.all(ENGINE.map(load)); this.engine.catch(() => { this.engine = null; }); }
+  roll() { this.time = 0; this.rolling = !!this.film; return this.rolling; }
+  cut() { this.film?.done(); this.film = null; this.engine = null; this.rolling = false; this.wake = 9; if (this.dome) this.dome.material.uniforms.lit.value = 1; this.scene.environmentIntensity = 1; }
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
-    this.lazy = 0.16;
     this.wantAt.set(...v.at);
     this.wantSpan = v.span;
     const turn = v.yaw - this.wantYaw;
@@ -163,12 +173,11 @@ export class Stage {
     if (jump || this.still.matches) { this.at.copy(this.wantAt); this.span = this.wantSpan * (jump && !this.still.matches ? 1.25 : 1); this.yaw = this.wantYaw; this.pitch = this.wantPitch; }
   }
   turn(dx: number, dy: number) {
-    this.lazy = 0.16;
     this.wantYaw -= dx * 0.006;
     // never below the floor
     this.wantPitch = Math.min(1.3, Math.max(0.015, this.wantPitch + dy * 0.005));
   }
-  zoom(k: number) { this.lazy = 0.16; this.wantSpan = Math.min(9, Math.max(0.8, this.wantSpan * k)); }
+  zoom(k: number) { this.wantSpan = Math.min(9, Math.max(0.8, this.wantSpan * k)); }
   setCovered(right: number, top: number, bottom: number) { this.covered = [right, top, bottom]; this.wake = 9; }
 
   private listen() {
@@ -221,7 +230,7 @@ export class Stage {
     if (size !== this.size) { this.size = size; this.wake = Math.max(this.wake, 1); renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
     if (this.wake <= 0) return;
     this.wake--;
-    const k = this.still.matches ? 1 : 1 - Math.exp(-dt / this.lazy);
+    const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.16);
     this.at.lerp(this.wantAt, k);
     this.span += (this.wantSpan - this.span) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;
@@ -235,6 +244,18 @@ export class Stage {
     camera.lookAt(this.at);
     camera.aspect = aspect;
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
+    if (this.film && this.rolling) {
+      this.wake = 9;
+      this.time += dt;
+      const pose = this.film.play(this.time, { at: camera.position.clone(), to: this.at.clone(), fov: camera.fov }), lit = this.film.lights(this.time), shift = Math.max(0, (this.time - LANDED + 1) / 1);
+      camera.position.copy(pose.at); camera.lookAt(pose.to); camera.fov = pose.fov;
+      camera.near = this.time < LANDED - 1 ? 0.02 : 0.05;
+      const slide = Math.min(1, shift) ** 2 * (3 - 2 * Math.min(1, shift));
+      camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect * slide, (bottom - top) * 500 * slide, 1000 * aspect, 1000);
+      this.scene.environmentIntensity = lit;
+      if (this.dome) this.dome.material.uniforms.lit.value = this.film.walls(this.time);
+      if (this.time > LANDED) this.cut();
+    }
     if (this.dome) this.dome.material.uniforms.pixel.value = (camera.fov * Math.PI) / 180 / canvas.height;
     renderer.render(this.scene, camera);
   };

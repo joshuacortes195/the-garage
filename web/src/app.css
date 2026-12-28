@@ -77,19 +77,13 @@ dd { font-weight: 600; line-height: 1.25; }
 .wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 12px 18px; border-radius: 6px; background: var(--steel); color: var(--paper); font-weight: 600; }
 .wait button { border: 0; background: none; color: var(--yellow); font-weight: 700; text-decoration: underline; min-height: 32px; }
 
-/* the painted street in front of everything on the first visit. it grows around the door until the opening is bigger than the screen */
-.way-in { --walk: 1900ms; position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #1c2436; touch-action: none; user-select: none; }
-.way-in.open { background: none; }
-.way-in.gone { opacity: 0; transition: opacity 140ms; }
-.street { position: absolute; opacity: 0; transform: scale(1.001); will-change: transform; transition: opacity 260ms, transform 1500ms cubic-bezier(0.3, 0, 0.6, 1); }
-.painted .street { opacity: 1; transform: scale(1.05); }
-.open .street { transform: scale(var(--grow)); transition: opacity 260ms, transform calc(var(--walk) * 0.72) calc(var(--walk) * 0.28) cubic-bezier(0.6, 0, 0.5, 1); }
-.wall { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
-/* the door rolls up behind the wall. the name is painted on it, so the slats show through the letters */
-.opening { position: absolute; overflow: hidden; }
-.shutter { position: absolute; inset: 0; display: grid; place-items: center start; background: center / 100% 100% no-repeat; will-change: transform; }
-.shutter b { padding-left: calc(var(--door) * 0.07); font: 700 calc(var(--door) * 0.25)/0.84 'Barlow Semi Condensed', 'Barlow', sans-serif; letter-spacing: -0.03em; color: var(--yellow); mix-blend-mode: hard-light; opacity: 0.86; }
-.open .shutter { transform: translateY(-101%); transition: transform calc(var(--walk) * 0.55) cubic-bezier(0.5, 0, 0.3, 1); }
+/* on the way in the controls are put away and it starts from black. they come back with the lights */
+.coming body::before { content: ''; position: fixed; inset: 0; z-index: 5; background: #060607; pointer-events: none; }
+.rolling body::before { opacity: 0; transition: opacity 420ms; }
+.coming main > :not(canvas) { opacity: 0; pointer-events: none; }
+.arriving main > :not(canvas) { opacity: 1; transition: opacity 800ms cubic-bezier(0.3, 0, 0.3, 1); }
+.skip { position: fixed; z-index: 6; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 13px; color: rgba(255, 255, 255, 0.66); pointer-events: none; white-space: nowrap; }
+.arriving .skip { opacity: 0; transition: opacity 300ms; }
 
 /* the list of every car, slides over from the right */
 dialog { position: fixed; inset: 0 0 0 auto; width: min(460px, 100%); height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--steel); overflow-y: auto; overscroll-behavior: contain; }

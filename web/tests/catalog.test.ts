@@ -65,6 +65,6 @@ describe('a link to a build', () => {
   });
   it('falls back when something in it is wrong', () => {
     expect(readBuild('')).toEqual(startBuild(CARS[0]));
-    expect(readBuild('#car=g63&color=<script>&wheel=9&black=doors')).toEqual({ ...startBuild(CARS[0]), black: [] });
+    expect(readBuild('#car=g63&color=<script>&wheel=9&black=doors')).toEqual({ ...startBuild(CARS.find((c) => c.id === 'g63')!), black: [] });
   });
 });

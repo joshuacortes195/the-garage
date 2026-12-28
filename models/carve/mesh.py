@@ -1,4 +1,5 @@
 # turns carved blocks into light meshes, and writes named parts into one file. millimetres in, metres out
+import os
 import json
 import struct
 
@@ -238,6 +239,8 @@ SHADE = (3600.0, 2200.0, 720, 440)
 # with shadow set, also works out the shadow on the floor and saves it there. floor reads one that's already saved,
 # and only picks which parts get shaded, the rest just stand in the way
 def light(parts, ground=0.0, rays=160, shadow=None, floor=None, only=None):
+    # fewer rays for a quick look
+    rays = int(os.environ.get("RAYS", rays))
     from embreex import rtcore_scene
     from embreex.mesh_construction import TriangleMesh
     scene = rtcore_scene.EmbreeScene()

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 
 // how high the photo was taken, how far the walls are, and which way the room is turned
 const EYE = 1.65, WALL = 11, TURN = 2.5;
+// the shop after hours: how dark the photo gets, and the long lamps over the car: middle x, middle z, half its length, half its width, and how bright
+const DIM = 0.32, HIGH = 3.3, LAMPS = [[0.1, 1.55, 2.7, 0.16, 15], [0.1, -1.55, 2.7, 0.16, 15], [3.6, 0, 0.16, 1.5, 9], [-3.4, 0, 0.16, 1.5, 7]] as const;
 
 export type Room = { dome: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; light: THREE.Texture; dispose: () => void };
 
@@ -31,10 +33,11 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
     side: THREE.DoubleSide, depthWrite: false, depthTest: false,
     uniforms: {
       photo: { value: photo }, grit: { value: grit }, shade: { value: null }, box: { value: new THREE.Vector4(0, 0, 1, 1) }, shaded: { value: 0 }, pixel: { value: 0.0005 }, soft: { value: 1 }, lit: { value: 1 },
+      mirror: { value: null }, to: { value: new THREE.Matrix4() }, dot_: { value: new THREE.Vector2() }, shiny: { value: 0 },
     },
     vertexShader: 'varying vec3 p; void main() { p = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
     fragmentShader: `
-      uniform sampler2D photo, grit, shade; uniform vec4 box; uniform float pixel, soft, shaded, lit;
+      uniform sampler2D photo, grit, shade; uniform vec4 box; uniform float pixel, soft, shaded, lit, shiny; uniform sampler2D mirror; uniform mat4 to; uniform vec2 dot_;
       varying vec3 p;
       // back from the squeezed jpg to real light
       vec3 open(vec2 u, float lod) { vec3 c = pow(textureLod(photo, u, lod).rgb, vec3(2.2)); return c / (1.004 - c); }
@@ -56,12 +59,24 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
           // fine grit the photo is too coarse for, then the car's own shadow
           float g = texture2D(grit, p.xz * 0.42).r;
           c *= mix(1.0, 0.62 + 0.76 * g, 1.0 - 0.7 * away);
+          // sealed concrete: a dull mirror that gets clearer the flatter you look across it
+          if (shiny > 0.0) {
+            vec4 m = to * vec4(p, 1.0), seen = vec4(0.0); float turn = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) * 6.283;
+            for (int i = 0; i < 14; i++) { float a = float(i) * 2.399963 + turn, r = sqrt((float(i) + 0.5) / 14.0) * (2.0 + 7.0 * g); seen += texture2D(mirror, m.xy / m.w + vec2(cos(a), sin(a) * 1.8) * r * dot_); }
+            seen /= 14.0;
+            // the lamps shine in the floor too, stretched out by its rough spots
+            vec3 way = normalize(p - cameraPosition); way.y = -way.y; vec2 hit = p.xz + way.xz / max(way.y, 0.02) * ${HIGH.toFixed(2)}; float rough = 0.22 + 0.5 * g, lamps = 0.0;
+            ${LAMPS.map(([x, z, l, w, b]) => `{ vec2 o = max(abs(hit - vec2(${x.toFixed(2)}, ${z.toFixed(2)})) - vec2(${l.toFixed(2)}, ${w.toFixed(2)}), 0.0); lamps += ${(b * 0.55).toFixed(2)} * exp(-dot(o, o) / (rough * rough)); }`).join(' ')}
+            float flat_ = 1.0 - abs(normalize(cameraPosition - p).y), k = (0.16 + 0.66 * pow(flat_, 4.0)) * (1.2 - 0.6 * g) * shiny * (1.0 - smoothstep(6.0, 10.2, length(p.xz)));
+            // the car hides the bright room where its image is, and adds its own light
+            c = c * (1.0 - seen.a * k * 0.85) + (seen.rgb / max(lit, 0.05) + vec3(0.95, 0.98, 1.0) * lamps * 0.2 * (1.0 - seen.a)) * k / ${DIM.toFixed(2)};
+          }
           vec2 q = (p.xz - box.xy) / box.zw * 0.5 + 0.5;
           if (shaded > 0.5 && all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) c *= mix(vec3(1.0), vec3(0.015, 0.016, 0.018) + texture2D(shade, q).r, 1.0);
         }
-        gl_FragColor = vec4(c * lit, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
+        // dim, except where the lamps over the car reach
+        float pool = soft > 0.0 ? ${DIM.toFixed(2)} * (floor_ > 0.5 ? mix(0.5 + 1.75 * exp(-dot(p.xz * vec2(0.8, 1.0), p.xz * vec2(0.8, 1.0)) * 0.11), 1.0, smoothstep(5.0, 10.4, length(p.xz))) : 1.0) : ${(DIM * 1.1).toFixed(2)};
+        gl_FragColor = vec4(c * lit * pool, 1.0);
       }`,
   }));
   dome.renderOrder = -1;
@@ -70,8 +85,11 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
   const pmrem = new THREE.PMREMGenerator(renderer), alone = new THREE.Scene();
   dome.material.uniforms.soft.value = 0;
   alone.add(dome);
+  // the lamps go in the light only. they hang above what the camera shows
+  const lamps = LAMPS.map(([x, z, l, w, b]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l * 2, 0.05, w * 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#f3f7ff').multiplyScalar(b), toneMapped: false })); m.position.set(x, HIGH, z); alone.add(m); return m; });
   const light = pmrem.fromScene(alone, 0, 0.1, 100, { size: 512, position: new THREE.Vector3(0, 0.8, 0) }).texture;
   pmrem.dispose();
+  for (const m of lamps) { m.geometry.dispose(); m.material.dispose(); }
   dome.material.uniforms.soft.value = 1;
   return { dome, light, dispose: () => { light.dispose(); photo.dispose(); grit.dispose(); dome.geometry.dispose(); dome.material.dispose(); } };
 }

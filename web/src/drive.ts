@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Beams, Smoke, Sparks } from './air.ts';
 
 // the way in, as a short film in the same shop with its lights down: a wheel spinning over a red hot brake, the pipes shaking,
 // across the top of the engine, the pistons firing, then straight back out through the cabin and the windshield
@@ -34,7 +35,7 @@ type Pose = { at: THREE.Vector3; to: THREE.Vector3; fov: number };
 const flame = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { heat: { value: 0 } },
   vertexShader: 'varying vec3 n, v; void main() { vec4 q = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-q.xyz); gl_Position = projectionMatrix * q; }',
-  fragmentShader: 'uniform float heat; varying vec3 n, v; void main() { float f = pow(max(dot(normalize(n), normalize(v)), 0.0), 1.6); gl_FragColor = vec4(mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.86, 0.55), f * heat) * f * heat * 1.5, 1.0); }',
+  fragmentShader: 'uniform float heat; varying vec3 n, v; void main() { float f = pow(max(dot(normalize(n), normalize(v)), 0.0), 3.4); gl_FragColor = vec4(mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.86, 0.55), f * heat) * f * heat * 1.5, 1.0); }',
 });
 
 export class Drive {
@@ -45,6 +46,8 @@ export class Drive {
   private readonly glow = new THREE.PointLight('#ff5a1a', 0, 1.6, 2);
   private readonly spark = new THREE.PointLight('#ff8a3a', 0, 1.4, 2);
   private readonly cabin = new THREE.PointLight('#fff1dc', 0, 3, 1.4);
+  // what's in the air: sparks off the brake, tire smoke and the headlights' beams
+  private readonly sparks = new Sparks(); private readonly smoke = new Smoke(); private readonly beams = new Beams();
   private readonly puffs: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   // takes the lid off: only what's both high up and at the back gets cut away
   private readonly planes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 99), new THREE.Plane(new THREE.Vector3(1, 0, 0), 1.42)];
@@ -73,7 +76,7 @@ export class Drive {
       this.group.add(puff);
     }
     this.cabin.position.set(-0.1, 1.17, 0);
-    this.group.add(this.glow, this.spark, this.cabin);
+    this.group.add(this.glow, this.spark, this.cabin, this.sparks.points, this.smoke.points, this.beams.group);
     // the cut is there the whole time and only moves, so nothing has to be rebuilt halfway through
     for (const g of [car, ...wheels]) g.traverse((o) => { if (o instanceof THREE.Mesh) { o.material.clippingPlanes = this.planes; o.material.clipIntersection = true; } });
   }
@@ -86,6 +89,10 @@ export class Drive {
     // the engine only exists while you're looking at it
     for (const o of this.group.children) if (!(o instanceof THREE.PointLight)) o.visible = this.puffs.includes(o as never) ? t > PIPES && t < BAY : inside;
     this.top.visible = t >= BAY && t < PISTONS;
+    const hub = this.wheels[0]?.position;
+    this.sparks.points.visible = t < PIPES; this.sparks.at(t, hub?.x ?? 1.2, hub?.y ?? 0.36, 0.8);
+    this.smoke.points.visible = t < BAY; this.smoke.at(t, t < PIPES ? 0 : 1);
+    this.beams.group.visible = t > LIGHTS - 0.3; this.beams.at(t, smooth(LIGHTS - 0.2, LIGHTS + 0.5, t) * (1 - smooth(LANDED - 1.0, LANDED - 0.05, t)));
     this.planes[0].constant = inside ? 0.7 : 99;
     for (const o of car.children) if (o.name === 'dark') o.visible = !inside;
 
@@ -130,7 +137,7 @@ export class Drive {
     this.spark.position.set(-1.7, Y + 0.09, where); this.spark.intensity = t >= PISTONS && inside ? 1.6 * brightest : 0;
 
     // the roof light, on while you pass under it
-    this.cabin.intensity = 4 * smooth(OUT + 0.3, OUT + 0.7, t) * (1 - smooth(LANDED - 1.4, LANDED - 0.4, t));
+    this.cabin.intensity = 15 * smooth(OUT + 0.1, OUT + 0.5, t) * (1 - smooth(LANDED - 1.4, LANDED - 0.4, t));
 
     return this.camera(t, home, rev, buzz);
   }
@@ -170,6 +177,7 @@ export class Drive {
   // puts the car back the way it was
   done() {
     this.group.removeFromParent();
+    for (const a of [this.sparks, this.smoke, this.beams]) a.dispose();
     this.planes[0].constant = 99;
     this.car.position.y = 0;
     for (const o of this.car.children) { if (o.name === 'dark') o.visible = true; if (o.name === 'pipe') o.position.set(0, 0, 0); }

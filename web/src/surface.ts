@@ -3,6 +3,8 @@ import * as THREE from 'three';
 // what things are made of. every part gets the small flaws its real material has, drawn from where a spot is on the part, in metres
 
 export type Stuff = 'paint' | 'plastic' | 'tire' | 'metal' | 'disc' | 'leather' | 'cloth' | 'glass' | 'ribbed' | 'lens' | 'plate' | 'carbon' | 'plain';
+// how much light soaks in and comes back, tinted by what it went through
+const DEEP: Partial<Record<Stuff, [number, number, number]>> = { tire: [0.1, 0.09, 0.085], leather: [0.3, 0.17, 0.11], cloth: [0.28, 0.23, 0.18], plastic: [0.1, 0.09, 0.09] };
 
 const TOOLS = `
   varying vec3 vP;
@@ -121,7 +123,9 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
     swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       float open_ = ${stuff === 'leather' || stuff === 'cloth' ? '0.1 + 0.9 * ' : ''}vColor.r, facing = saturate(dot(geometryNormal, geometryViewDir));
       float gleam = saturate(pow(facing + open_, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + open_);
-      irradiance *= open_; radiance *= gleam;
+      irradiance *= open_; radiance *= gleam;${DEEP[stuff] ? `
+      // light that sinks into soft stuff and comes back out, from the far side and around the corner
+      irradiance += (getIBLIrradiance(-geometryNormal) + getIBLIrradiance(normalize(geometryNormal + geometryViewDir))) * 0.5 * vec3(${DEEP[stuff]!.map((v) => v.toFixed(3)).join(', ')}) * open_;` : ''}
       #ifdef USE_CLEARCOAT
         clearcoatRadiance *= saturate(open_ * 1.35 - 0.1);
       #endif`);

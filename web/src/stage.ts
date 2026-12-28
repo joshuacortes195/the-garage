@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, paintsOf, picksOf, type Build, type Paint, type View } from './catalog.ts';
-import { Drive, ENGINE, LANDED } from './drive.ts';
+import { BAY, Drive, ENGINE, LANDED, OUT, PIPES, PISTONS } from './drive.ts';
+import { Film } from './film.ts';
+import { Floor } from './floor.ts';
 import { openRoom, type Room } from './room.ts';
 import { made, plateWords, tireWords } from './surface.ts';
 
@@ -72,15 +74,18 @@ export class Stage {
   // the way in: the engine on its way, the film, and how far into it we are
   private engine: Promise<THREE.Group[]> | null = null; private film: Drive | null = null; private time = 0; private rolling = false; private wheels: THREE.Object3D[] = [];
   private last = 0; private frame = 0;
+  // the film everything is drawn on, the mirror in the floor, and what the camera saw last frame, for motion blur
+  private readonly shots: Film; private readonly floor = new Floor();
+  private readonly was = new THREE.Matrix4(); private fresh = true; private cutAt = -1;
   // frames still to draw before it can rest, and how sharp it draws while moving
   private wake = 9; private sharp = 1; private slow = 0; private size = '';
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.35;
+    this.renderer = new THREE.WebGLRenderer({ canvas });
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.shots = new Film(this.renderer);
     this.renderer.localClippingEnabled = true;
     this.scene.add(this.holder);
     this.room = openRoom(this.renderer).then((r) => { this.scene.environment = r.light; this.dome = r.dome; this.scene.add(r.dome); this.wake = 9; return r; });
@@ -97,6 +102,7 @@ export class Stage {
       const [body, one, shade, room, ...extra] = await Promise.all([load(car.file), load(wheel.file), this.shade(car.file), this.room, ...picks.flatMap((p) => (p.file ? [load(p.file)] : []))]);
       if (this.wanted !== key) return true;
       this.holder.clear();
+      this.floor.stale();
       this.wheels = [];
       this.wake = 9;
       this.holder.add(body, ...extra);
@@ -219,7 +225,7 @@ export class Stage {
     const { canvas, camera, renderer } = this, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     // still gliding, or something just changed. otherwise the picture on screen is already right
-    const far = Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) + this.at.distanceTo(this.wantAt), moving = far > 0.0012;
+    const far = Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) + this.at.distanceTo(this.wantAt), moving = far > 0.0012 || (this.rolling && !!this.film);
     if (moving) {
       this.wake = 3;
       // a slow machine draws fewer dots while things move
@@ -257,7 +263,21 @@ export class Stage {
       if (this.time > LANDED) this.cut();
     }
     if (this.dome) this.dome.material.uniforms.pixel.value = (camera.fov * Math.PI) / 180 / canvas.height;
-    renderer.render(this.scene, camera);
+    camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    const { shots } = this, W = canvas.width, H = canvas.height, shown = this.film && this.rolling;
+    // under the lid and in the cabin the floor is out of sight, so its mirror can wait
+    if (this.dome && !(shown && this.time > BAY && this.time < OUT + 1)) this.floor.reflect(renderer, this.scene, camera, W, H, this.dome, !!shown, shown ? this.film!.group : null);
+    shots.fit(W, H);
+    renderer.setRenderTarget(shots.shot); renderer.clear(); renderer.render(this.scene, camera);
+    // how the view moved since the last frame. a hard cut has no smear
+    const now_ = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse), shot = shown ? [PIPES, BAY, PISTONS].filter((s) => this.time >= s).length : -1;
+    if (this.fresh || (shot !== this.cutAt && this.cutAt >= 0 && shot >= 0)) { this.was.copy(now_); this.fresh = false; }
+    this.cutAt = shot;
+    // the walls are about this far away, which is all their blur needs
+    const p = camera.projectionMatrix.elements, away = 7, flat = new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, (-p[10] * away + p[14]) / away, 0, 0, 0, 1);
+    const move = this.was.clone().multiply(now_.clone().invert());
+    shots.finish({ was: move, back: move.clone().multiply(flat) }, this.still.matches || this.wake <= 0 ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)), now / 1000, 1.5);
+    this.was.copy(now_);
   };
 
   dispose() {
@@ -265,6 +285,7 @@ export class Stage {
     for (const f of this.tidy) f();
     void this.room.then((r) => r.dispose(), () => {});
     for (const t of [...this.shades.values(), ...this.words.values()]) t.dispose();
+    this.shots.dispose(); this.floor.dispose();
     this.renderer.dispose();
   }
 }

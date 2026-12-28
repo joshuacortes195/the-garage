@@ -14,7 +14,7 @@ from wheels import barrel, brake, tire
 AXLE = 1225.0
 HUB = 356.0
 HUB_F = 343.0
-TRACK = 800.0
+TRACK = 772.0
 GAP = 3.0
 # the front wheels are an inch smaller
 FRONT = 0.965
@@ -32,7 +32,7 @@ def line(*spots, soft=60):
 
 
 # ---- the shape of the body, all read off the photos ----
-WIDE = line((2300, 640), (2050, 742), (1849, 790), (1619, 862), (1422, 906), (1225, 920), (1000, 903), (800, 870), (625, 851), (300, 843), (0, 843), (-300, 851), (-533, 872), (-800, 914), (-1000, 938), (-1225, 950), (-1500, 940), (-1700, 914), (-1900, 868), (-2100, 800), (-2400, 680), soft=110)
+WIDE = line((2300, 700), (2050, 806), (1849, 862), (1619, 893), (1422, 904), (1225, 906), (1000, 894), (800, 868), (625, 850), (300, 840), (0, 838), (-300, 843), (-533, 856), (-800, 886), (-1000, 908), (-1225, 918), (-1500, 914), (-1700, 900), (-1900, 868), (-2100, 812), (-2400, 690), soft=110)
 SIDE = line((150, -20), (220, -9), (300, -3), (420, 0), (560, 0), (700, -4), soft=60)
 DECK = line((2330, 380), (2175, 448), (2085, 500), (1990, 548), (1869, 604), (1720, 664), (1510, 732), (1225, 800), (1000, 836), (800, 856), (500, 870), (0, 880), (-500, 900), (-900, 930), (-1225, 940), (-1600, 896), (-1860, 846), (-2050, 800), (-2200, 762), soft=70)
 RISE = line((2300, -60), (2060, -40), (1849, -6), (1650, 30), (1466, 72), (1225, 54), (1000, 22), (700, 0), (300, -8), (-300, -8), (-700, -20), (-1225, -100), (-1600, -106), (-1866, -100), (-2300, -90), soft=110)
@@ -47,8 +47,23 @@ def melt(a, b, k):
     return b * (1 - h) + a * h - k * h * (1 - h)
 
 
+# the arches swell out around the wheels, most right at their edge
+def flare(x, y):
+    f = np.hypot(x - AXLE, y - HUB_F) - 372
+    r = np.hypot(x + AXLE, y - HUB) - 386
+    front_ = 31 * np.exp(-(np.maximum(f, 0) / np.where(x > AXLE, 170, 125)) ** 2)
+    back_ = 36 * np.exp(-(np.maximum(r, 0) / np.where(x < -AXLE, 260, 165)) ** 2)
+    return (front_ + back_) * ramp(150, 330, y) * ramp(900, 700, y)
+
+
+# the doors pinch in down low, then kick back out into the sill
+def waist(x, y):
+    along = ramp(-760, -420, x) * ramp(860, 560, x)
+    return along * (-24 * np.exp(-((y - 432) / 118) ** 2) + 17 * np.exp(-((y - 262) / 46) ** 2) + 5 * np.exp(-((y - 690) / 60) ** 2))
+
+
 def half(x, y):
-    return WIDE(x) + SIDE(y) - 0.00105 * np.clip(y - 560, 0, None) ** 2
+    return WIDE(x) + SIDE(y) - 0.00105 * np.clip(y - 560, 0, None) ** 2 + flare(x, y) + waist(x, y)
 
 
 def deck(x, z):
@@ -133,8 +148,8 @@ GLASS = rounded([(-1202, 962), (-1178, 986), (-1106, 1020), (-943, 1084), (-778,
 SPIN = np.linspace(0, 2 * np.pi, 40, endpoint=False)
 # the intake behind the door, wide at the top and closing in toward the sill
 GILL = rounded([(-948, 786), (-930, 806), (-884, 800), (-838, 748), (-786, 650), (-712, 556), (-722, 540), (-790, 566), (-862, 644), (-926, 744)], [14, 14, 40, 120, 200, 12, 10, 80, 200, 60])
-FRONT_OPEN = curve(np.column_stack([np.cos(SPIN) * 382, np.sin(SPIN) * 386]) + [AXLE - 26, HUB_F], 120)
-REAR_OPEN = curve(np.column_stack([np.cos(SPIN) * 390, np.sin(SPIN) * 386]) + [-AXLE - 4, HUB], 120)
+FRONT_OPEN = curve(np.column_stack([np.cos(SPIN) * 368, np.sin(SPIN) * 366]) + [AXLE - 2, HUB_F], 120)
+REAR_OPEN = curve(np.column_stack([np.cos(SPIN) * 382, np.sin(SPIN) * 379]) + [-AXLE, HUB], 120)
 HOOD = rounded(around((1983, 0), (1977, 240), (1960, 358), (1850, 408), (1650, 452), (1431, 505), (1164, 560), (930, 600), (780, 600), (780, 0)), [900, 400, 26, 200, 500, 500, 500, 200, 4, 4, 4, 200, 500, 500, 500, 200, 26, 400])
 SCREEN = rounded(around((224, 0), (196, 240), (163, 370), (138, 526), (303, 584), (432, 617), (588, 662), (650, 625), (712, 490), (802, 285), (836, 120), (838, 0)), [900, 500, 200, 40, 600, 600, 40, 60, 300, 400, 500, 900, 500, 400, 300, 60, 40, 600, 600, 40, 200, 500])
 BACK = rounded(around((-944, 0), (-932, 400), (-952, 474), (-1127, 486), (-1328, 500), (-1626, 510), (-1782, 520), (-1862, 505), (-1925, 420), (-1978, 200), (-1990, 0)), [900, 200, 40, 500, 500, 500, 300, 60, 160, 500, 900, 500, 160, 60, 300, 500, 500, 500, 40, 200])
@@ -168,7 +183,7 @@ def spokes(rim, face, n=10, dish=46):
     nut = both(both(six - 34, q - 37, 1), np.maximum(b.z - low_ - 9, low_ - 30 - b.z), 2)
     nut = cut(nut, np.maximum(q - 24, low_ + 1 - b.z), 1.5)
     cap = spin([(0, low_ + 6), (19, low_ + 5), (23, low_ + 2), (23.6, low_ - 6)], sides=64)
-    hoop = spin([(r - 17, face - 12), (r - 15, face - 2), (r - 8, face + 1.5), (r + 8, face + 1.5), (r + 11, face - 1)], sides=160)
+    hoop = spin([(r - 20, face - 18), (r - 18, face - 7), (r - 12, face - 4), (r + 2, face - 2), (r + 9, face + 2), (r + 16, face + 2.5), (r + 19, face - 1), (r + 19, face - 7)], sides=192)
     return skin(b, f, 52000), glue(skin(b, nut, 6000), hoop), cap
 
 
@@ -177,7 +192,7 @@ def turbos(out):
     add = lambda name, *p: parts.setdefault(name, []).extend(p)
     door, glass_, f_open, r_open = (S.outline(o) for o in (DOOR, GLASS, FRONT_OPEN, REAR_OPEN))
     lid, screen, back, lamp = (U.outline(o) for o in (HOOD, SCREEN, BACK, LAMP))
-    intake = F.outline(rounded([(808, 402), (742, 446), (610, 456), (480, 452), (436, 428), (452, 340), (486, 272), (586, 256), (690, 258), (764, 276), (800, 330)], [30, 40, 300, 60, 30, 200, 40, 200, 200, 40, 60]))
+    intake = F.outline(rounded([(838, 420), (776, 474), (620, 486), (476, 480), (424, 452), (440, 346), (476, 262), (586, 244), (700, 246), (786, 264), (830, 330)], [30, 40, 300, 60, 30, 200, 40, 200, 200, 40, 60]))
     middle = F.outline(rounded(across((318, 394), (346, 330), (338, 254), (180, 256)), [14, 60, 10, 300, 300, 10, 60, 14]))
     slit = F.outline(rounded([(300, 380), (290, 380), (290, 370), (300, 370)], [2, 2, 2, 2]))
     band = F.outline(rounded(across((186, 782), (589, 764), (704, 756), (812, 760), (776, 706), (745, 690), (585, 698), (314, 709)), [900, 600, 200, 6, 30, 40, 300, 900, 900, 300, 40, 30, 6, 200, 600, 900]))
@@ -188,11 +203,11 @@ def turbos(out):
     two = lambda b, o: np.minimum(face(b, o), face(b, o[::-1]))
     lights = lambda b: np.maximum(np.minimum(above(b, lamp), above(b, lamp[:, ::-1])), 500 - b.y)
     signals = lambda b: np.maximum(look(b, signal), 760 - np.abs(b.z))
-    openings = lambda b: np.maximum(np.minimum(np.minimum(face(b, middle), two(b, intake)), two(b, slit)), 1700 - b.x)
+    openings = lambda b: np.maximum(np.minimum(np.minimum(face(b, middle), two(b, intake)), two(b, slit)), 1640 - b.x)
     strip = lambda b: np.maximum(face(b, band), b.x + 1640)
     markers = lambda b: np.maximum(two(b, marker), b.x + 1700)
     seam = lambda b: b.y - SMILE(np.abs(b.z)).astype(np.float32)
-    gill = S.outline(GILL)
+    gill = S.outline(GILL) - 17
     wheels_ = lambda b: np.maximum(np.minimum(look(b, f_open), look(b, r_open)), 480 - np.abs(b.z))
     # the back bumper sinks in around the markers
     tail = lambda q, inset=0.0: body(q, inset) + 13 * ramp(6, -34, two(q, scoop)) * ramp(-1700, -1800, q.x)
@@ -229,7 +244,7 @@ def turbos(out):
     # the skin dips in ahead of the intake, so air can find it
     f = cut(f, np.maximum(look(b, gill), 620 - b.z), 9)
     add("paint", pair(skin(b, f, 50000, shape=body)))
-    b = Block((-970, 520, 620), (-690, 825, 960), 3.2)
+    b = Block((-990, 500, 600), (-670, 845, 980), 3.2)
     d, q = look(b, gill), body(b)
     add("gloss", pair(skin(b, both(both(q + 5, -q - 70, 1), np.maximum(-d - 5, d - 2), 3), 9000)))
     # two blades standing in it, and the dark behind them
@@ -338,14 +353,14 @@ def turbos(out):
     f = cut(f, np.minimum(lights(b), signals(b)), 4)
     add("paint", skin(b, f, 60000, shape=body))
     # corner intakes: flat fins over a radiator, the middle one is plain and dark
-    b = Block((1690, 225, 420), (2170, 468, 830), 2.8)
+    b = Block((1640, 212, 405), (2190, 500, 862), 2.8)
     d, q = face(b, intake), body(b)
     add("gloss", pair(skin(b, both(both(q + 6, -q - 60, 1), np.maximum(-d - 6, d - 1), 3), 7000)))
     # upright flaps that open and close, each one a soft pillow
     v = ((b.z - 446 + 0.22 * (b.y - 350)) / 62) % 1 - 0.5
     flap = both(np.abs(v) * 62 - 28, np.abs(q + 26 + 60 * v ** 2) - 7, 5)
     add("trim", pair(skin(b, both(flap, d - 3, 1), 16000)))
-    b = Block((1640, 220, 410), (2170, 475, 835), 5)
+    b = Block((1590, 208, 395), (2190, 506, 868), 5)
     d, q = face(b, intake), body(b)
     add("dark", pair(skin(b, both(np.abs(q + 74) - 6, d - 6, 1), 1800)))
     b = Block((1900, 235, 0), (2210, 410, 430), 3.2)
@@ -361,23 +376,25 @@ def turbos(out):
     b = Block((1330, 480, 490), (1880, 850, 860), 3.0)
     d, q = above(b, lamp), body(b)
     add("gloss", pair(skin(b, np.minimum(both(np.abs(q + 70) - 4, d - 5, 1), both(both(q + 5, -q - 72, 1), np.maximum(-d - 4, d - 5), 1)), 8000)))
-    add("chrome", pair(skin(b, both(both(np.abs(d + 14) - 3, np.maximum(q + 12, -q - 40), 3), d + 6, 1), 7000)))
+    add("gloss", pair(skin(b, both(both(np.abs(d + 14) - 3, np.maximum(q + 12, -q - 40), 3), d + 6, 1), 7000)))
     # lengthwise and across, as seen on the slope of the lamp
     u, v = (b.x - 1606) / 240, (b.z - 668) / 150
     dash_ = None
     for u0, v0 in ((0.22, 0.42), (0.22, -0.42), (-0.24, 0.42), (-0.24, -0.42)):
-        one = both(np.abs(u - u0 + 0.25 * v0 * (v - v0)) * 240 - 8, np.abs(v - v0) * 150 - 38, 5)
+        one = both(np.abs(u - u0 + 0.25 * v0 * (v - v0)) * 240 - 7, np.abs(v - v0) * 150 - 34, 5)
         dash_ = one if dash_ is None else np.minimum(dash_, one)
-    add("lens", pair(skin(b, both(both(dash_, np.maximum(q + 16, -q - 40), 4), d + 24, 2), 8000)))
+    add("led", pair(skin(b, both(both(dash_, np.maximum(q + 16, -q - 40), 4), d + 24, 2), 8000)))
     far = np.hypot(u * 240, v * 150)
     bowl = q + 34 + 26 * (1 - np.clip(far / 60, 0, 1) ** 2)
-    add("frame", pair(skin(b, both(np.maximum(bowl, -bowl - 6), d + 22, 2), 7000)))
+    add("gloss", pair(skin(b, both(np.maximum(bowl, -bowl - 6), d + 22, 2), 7000)))
+    # a round glass eye in the middle
+    add("eye", pair(skin(b, both(both(q + 20 + 18 * (np.clip(far / 34, 0, 1.4) ** 2), -q - 60, 1), far - 34, 2), 6000)))
     q = body(b, 1)
     add("cover", pair(skin(b, both(both(q, -q - 7, 1), d + 1, 1), 9000, shape=lambda p: body(p, 1))))
     # the slim turn lights beside them
     b = Block((1390, 565, 760), (1670, 645, 920), 2.6)
     d, q = signals(b), body(b)
-    add("lens", pair(skin(b, both(both(q + 1, -q - 14, 2), d + 2, 2), 3000)))
+    add("gloss", pair(skin(b, both(both(q + 1, -q - 14, 2), d + 2, 2), 3000)))
     add("gloss", pair(skin(b, both(both(q + 2, -q - 20, 1), np.maximum(-d - 3, d - 2), 1), 2500)))
     # the black lip under the nose
     b = Block((1480, 165, -900), (2220, 262, 900), 4.2)
@@ -485,7 +502,7 @@ def turbos(out):
     add("dark", pair(skin(b, f, 4000)))
 
     done = {k: glue(*v) for k, v in parts.items() if v}
-    rubber = tire(325, 30, 21)
+    rubber = tire(320, 29, 21)
     small = {**rubber, "pos": rubber["pos"] * FRONT}
     done["wheels"] = glue(pair(moved(small, (AXLE, HUB_F, TRACK))), pair(moved(rubber, (-AXLE, HUB, TRACK))))
     light(done, shadow=f"{out}/turbos-shade.png")

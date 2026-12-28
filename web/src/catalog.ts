@@ -43,7 +43,7 @@ export type Car = {
 export const STUFF: Record<string, Stuff> = {
   paint: 'paint', roof: 'paint', hood: 'paint', wing: 'paint', stripe: 'paint', flare: 'paint', bumper: 'paint', door: 'paint',
   carbon: 'carbon', fin: 'metal', pipe: 'metal', cast: 'metal', cutface: 'plastic', steel: 'metal', poly: 'plastic', redcap: 'plastic', hot: 'metal', fan: 'plastic', trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
-  red: 'lens', lamp: 'lens', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
+  red: 'lens', lamp: 'lens', led: 'plain', eye: 'plain', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
@@ -65,8 +65,8 @@ export function bodyPaint(c: Color): Paint {
 export const CARS: readonly Car[] = [
   {
     id: 'turbos', kind: 'Rear engine', brand: 'Porsche', name: '911 Turbo S', years: '992, from 2026', about: 'Wide hips, intakes behind the doors, a wing that rises, and a twin turbo flat six hung out behind the back wheels.',
-    file: 'turbos', axles: [1.225, -1.225], hub: 0.356, out: 0.8, front: { hub: 0.343, size: 0.965 }, tire: '325/30 R21', bead: 0.267, plate: 'TURBO S',
-    black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.5, 0], frame: ['#8d9195', 0.24, 0.9], chrome: ['#d5d7d9', 0.12, 1], caliper: ['#e8b400', 0.3, 0, 1], disc: ['#77787c', 0.4, 0.7] },
+    file: 'turbos', axles: [1.225, -1.225], hub: 0.356, out: 0.772, front: { hub: 0.343, size: 0.965 }, tire: '325/30 R21', bead: 0.267, plate: 'TURBO S',
+    black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.5, 0], frame: ['#8d9195', 0.24, 0.9], chrome: ['#d5d7d9', 0.12, 1], caliper: ['#e8b400', 0.3, 0, 1], disc: ['#77787c', 0.4, 0.7], led: ['#ffffff', 0.25, 0], eye: ['#0c0e12', 0.04, 0.1, 1] },
     colors: [
       { id: 'vanadium', name: 'Vanadium Grey', color: '#5b5e67', finish: 'metallic' },
       { id: 'oak', name: 'Oak Green', color: '#1f3428', finish: 'metallic' },
@@ -86,9 +86,9 @@ export const CARS: readonly Car[] = [
     trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'wing', name: 'Wing', parts: ['wing'] }],
     specs: [['Engine', '3.6 L twin turbo flat six, hybrid'], ['Power', '701 hp'], ['Torque', '590 lb-ft'], ['0 to 60', '2.4 s'], ['Top speed', '200 mph'], ['Length', '4,551 mm'], ['Width', '1,900 mm'], ['Height', '1,305 mm'], ['Wheelbase', '2,450 mm'], ['Brakes', 'Carbon ceramic, 16.5 in front'], ['Tires', '255/35 R20 front, 325/30 R21 rear'], ['Weight', '3,829 lb']],
     views: [
-      { id: 'front', name: 'Front', at: [0.1, 0.55, 0], span: 5.2, yaw: 0.85, pitch: 0.13 },
-      { id: 'side', name: 'Side', at: [0, 0.62, 0], span: 5.6, yaw: 0, pitch: 0.05 },
-      { id: 'back', name: 'Back', at: [-0.3, 0.6, 0], span: 5, yaw: -2.3, pitch: 0.17 },
+      { id: 'front', name: 'Front', at: [0.1, 0.6, 0], span: 5.1, yaw: 0.85, pitch: 0.09 },
+      { id: 'side', name: 'Side', at: [0, 0.62, 0], span: 4.9, yaw: 0, pitch: 0.04 },
+      { id: 'back', name: 'Back', at: [-0.3, 0.62, 0], span: 4.4, yaw: -2.3, pitch: 0.11 },
       { id: 'wing', name: 'Wing', at: [-1.8, 0.85, 0], span: 2.4, yaw: -2.5, pitch: 0.32 },
       { id: 'pipes', name: 'Exhaust', at: [-2.2, 0.38, 0.45], span: 1.5, yaw: -2.0, pitch: 0.1 },
       { id: 'wheel', name: 'Wheel', at: [-1.225, 0.4, 0.85], span: 1.8, yaw: -0.3, pitch: 0.08 },

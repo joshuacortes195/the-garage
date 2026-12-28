@@ -280,7 +280,7 @@ export class Stage {
     // the walls are about this far away, which is all their blur needs
     const p = camera.projectionMatrix.elements, away = 7, flat = new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, (-p[10] * away + p[14]) / away, 0, 0, 0, 1);
     const move = this.was.clone().multiply(now_.clone().invert());
-    shots.finish({ was: move, back: move.clone().multiply(flat) }, this.still.matches || this.wake <= 0 ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)), now / 1000, 1.5);
+    shots.finish({ was: move, back: move.clone().multiply(flat) }, this.still.matches || this.wake <= 0 ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)), now / 1000, 1.85);
     this.was.copy(now_);
   };
 
@@ -308,6 +308,7 @@ function dress(o: THREE.Mesh, p: Paint | undefined) {
   // plain paint only shines through its clear coat, so the color stays deep
   m.specularIntensity = coat && !metal ? 0.2 : 1;
   if (name === 'lamp') { m.emissive.set('#ffffff'); m.emissiveIntensity = 0.5; }
+  if (name === 'led') { m.emissive.set('#e8f1ff'); m.emissiveIntensity = 5; }
   if (name === 'gauge') { m.emissive.set('#c9d6e6'); m.emissiveIntensity = 0.12; }
   if (name === 'screen') { m.emissive.set('#3b6ea8'); m.emissiveIntensity = 0.35; }
   if (name === 'red') { m.emissive.set('#5a0008'); m.emissiveIntensity = 0.7; }

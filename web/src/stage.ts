@@ -76,7 +76,7 @@ export class Stage {
   private last = 0; private frame = 0;
   // the film everything is drawn on, the mirror in the floor, and what the camera saw last frame, for motion blur
   private readonly shots: Film; private readonly floor = new Floor();
-  private readonly was = new THREE.Matrix4(); private fresh = true; private cutAt = -1;
+  private readonly was = new THREE.Matrix4(); private fresh = true; private cutAt = -1; private beat = false;
   // frames still to draw before it can rest, and how sharp it draws while moving
   private wake = 9; private sharp = 1; private slow = 0; private size = '';
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -232,7 +232,7 @@ export class Stage {
       this.slow = dt > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 1);
       if (this.slow > 8 && this.sharp > 0.5) { this.sharp -= 0.125; this.slow = 0; }
     } else this.slow = 0;
-    const full = Math.min(devicePixelRatio, 2), dots = moving ? Math.max(0.9, full * this.sharp) : full, size = `${w} ${h} ${dots}`;
+    const full = Math.min(devicePixelRatio, 2), dots = full, size = `${w} ${h} ${dots}`;
     if (size !== this.size) { this.size = size; this.wake = Math.max(this.wake, 1); renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
     if (this.wake <= 0) return;
     this.wake--;
@@ -264,9 +264,13 @@ export class Stage {
     }
     if (this.dome) this.dome.material.uniforms.pixel.value = (camera.fov * Math.PI) / 180 / canvas.height;
     camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-    const { shots } = this, W = canvas.width, H = canvas.height, shown = this.film && this.rolling;
+    // only so many dots per frame while things move, all of them once it rests
+    const small = moving ? Math.min(1, Math.sqrt((1.15e6 * this.sharp) / (canvas.width * canvas.height))) : 1;
+    const { shots } = this, W = Math.round(canvas.width * small), H = Math.round(canvas.height * small), shown = this.film && this.rolling;
     // under the lid and in the cabin the floor is out of sight, so its mirror can wait
-    if (this.dome && !(shown && this.time > BAY && this.time < OUT + 1)) this.floor.reflect(renderer, this.scene, camera, W, H, this.dome, !!shown, shown ? this.film!.group : null);
+    // and while turning it's drawn every other frame, which nobody can see in a blurry floor
+    this.beat = !this.beat;
+    if (this.dome && (!moving || this.beat || this.fresh) && !(shown && this.time > BAY && this.time < OUT + 1)) this.floor.reflect(renderer, this.scene, camera, W, H, this.dome, !!shown, shown ? this.film!.group : null);
     shots.fit(W, H);
     renderer.setRenderTarget(shots.shot); renderer.clear(); renderer.render(this.scene, camera);
     // how the view moved since the last frame. a hard cut has no smear

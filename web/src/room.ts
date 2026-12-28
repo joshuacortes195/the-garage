@@ -88,7 +88,7 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
   // the lamps go in the light only. they hang above what the camera shows
   const lamps = LAMPS.map(([x, z, l, w, b]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l * 2, 0.05, w * 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#f3f7ff').multiplyScalar(b), toneMapped: false })); m.position.set(x, HIGH, z); alone.add(m); return m; });
   // two big soft panels far out to the sides, so the doors show their shape
-  for (const z of [6.5, -6.5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(8, 1.1, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color('#dfe9ff').multiplyScalar(4.2), toneMapped: false })); m.position.set(0, 2.1, z); alone.add(m); lamps.push(m); }
+  for (const z of [6.5, -6.5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(8, 0.8, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color('#dfe9ff').multiplyScalar(2.6), toneMapped: false })); m.position.set(0, 0.95, z); alone.add(m); lamps.push(m); }
   const light = pmrem.fromScene(alone, 0, 0.1, 100, { size: 512, position: new THREE.Vector3(0, 0.8, 0) }).texture;
   pmrem.dispose();
   for (const m of lamps) { m.geometry.dispose(); m.material.dispose(); }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, paintsOf, picksOf, type Build, type Paint, type View } from './catalog.ts';
-import { BAY, Drive, ENGINE, LANDED, OUT, PIPES, PISTONS } from './drive.ts';
+import { BAY, Drive, ENGINE, LANDED, MELT, OUT, PIPES, PISTONS } from './drive.ts';
 import { Film } from './film.ts';
 import { Floor } from './floor.ts';
 import { openRoom, type Room } from './room.ts';
@@ -72,7 +72,7 @@ export class Stage {
   // how much of the right, top and bottom of the screen the controls cover
   private covered: [number, number, number] = [0, 0, 0];
   // the way in: the engine on its way, the film, and how far into it we are
-  private engine: Promise<THREE.Group[]> | null = null; private film: Drive | null = null; private time = 0; private rolling = false; private wheels: THREE.Object3D[] = [];
+  private engine: Promise<THREE.Group[]> | null = null; private film: Drive | null = null; private time = 0; private rolling = false; private reel: HTMLVideoElement | null = null; private wheels: THREE.Object3D[] = [];
   private last = 0; private frame = 0;
   // the film everything is drawn on, the mirror in the floor, and what the camera saw last frame, for motion blur
   private readonly shots: Film; private readonly floor = new Floor();
@@ -167,8 +167,9 @@ export class Stage {
 
   // the film: load its engine, roll it once everything is here, and cut to the page at any moment
   load() { this.engine = Promise.all(ENGINE.map(load)); this.engine.catch(() => { this.engine = null; }); }
-  roll() { this.time = 0; this.rolling = !!this.film; return this.rolling; }
-  cut() { this.film?.done(); this.film = null; this.engine = null; this.rolling = false; this.wake = 9; if (this.dome) this.dome.material.uniforms.lit.value = 1; this.scene.environmentIntensity = 1; }
+  // with a reel, the ray traced film plays on top and the live one only joins in for the end
+  roll(reel: HTMLVideoElement | null) { this.time = 0; this.reel = reel; this.rolling = !!this.film; return this.rolling; }
+  cut() { this.film?.done(); this.film = null; this.engine = null; this.reel = null; this.rolling = false; this.wake = 9; if (this.dome) this.dome.material.uniforms.lit.value = 1; this.scene.environmentIntensity = 1; }
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
     this.wantAt.set(...v.at);
@@ -224,6 +225,11 @@ export class Stage {
     this.last = now;
     const { canvas, camera, renderer } = this, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    if (this.reel) {
+      // nothing to draw while the reel covers it
+      if (this.rolling && this.reel.currentTime < MELT - 0.35) return;
+      if (!this.time) this.fresh = true;
+    }
     // still gliding, or something just changed. otherwise the picture on screen is already right
     const far = Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) + this.at.distanceTo(this.wantAt), moving = far > 0.0012 || (this.rolling && !!this.film);
     if (moving) {
@@ -252,7 +258,8 @@ export class Stage {
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
     if (this.film && this.rolling) {
       this.wake = 9;
-      this.time += dt;
+      // in step with the reel as long as there is one
+      this.time = this.reel && !this.reel.ended ? this.reel.currentTime : this.time + dt;
       const pose = this.film.play(this.time, { at: camera.position.clone(), to: this.at.clone(), fov: camera.fov }), lit = this.film.lights(this.time), shift = Math.max(0, (this.time - LANDED + 1) / 1);
       camera.position.copy(pose.at); camera.lookAt(pose.to); camera.fov = pose.fov;
       camera.near = this.time < LANDED - 1 ? 0.02 : 0.05;

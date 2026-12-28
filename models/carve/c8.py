@@ -8,13 +8,14 @@ from scipy.ndimage import gaussian_filter1d
 from bits import mirror, tag
 from inside import cabin, hollow
 from mesh import glue, light, moved, other, pair, skin, spin, write
+from swell import arch
 from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
 from wheels import barrel, brake, tire, twin
 
 AXLE = 1361.0
 HUB = 340.0
 HUB_F = 322.0
-TRACK = 800.0
+TRACK = 780.0
 GAP = 3.0
 # the front wheels are an inch smaller
 FRONT = 0.947
@@ -83,7 +84,7 @@ def sculpt(b):
 def half(x, y):
     up = np.clip(y - CREASE(x), -40, None)
     fade = lambda tall: np.exp(-((np.maximum(y, 480) - 480) / tall) ** 2)
-    return WIDE(x) + SIDE(y) - 0.34 * (np.sqrt(up ** 2 + 400) + up) / 2 - 0.0009 * np.clip(up, 0, None) ** 2
+    return WIDE(x) + SIDE(y) - 0.34 * (np.sqrt(up ** 2 + 400) + up) / 2 - 0.0009 * np.clip(up, 0, None) ** 2 + arch(x, y, AXLE, HUB_F, 356, 10, 60, 80) + arch(x, y, -AXLE, HUB, 376, 9, 70, 90)
 
 
 def deck(x, z):

@@ -48,6 +48,7 @@ export const STUFF: Record<string, Stuff> = {
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   gloss: ['#0b0c0d', 0.14, 0, 1], trim: ['#242528', 0.6, 0], glass: ['#0b0e10', 0.02, 0], dark: ['#080808', 0.95, 0], chrome: ['#dcdde0', 0.1, 1],
+  led: ['#ffffff', 0.25, 0], eye: ['#0c0e12', 0.04, 0.1, 1],
   red: ['#c00a16', 0.18, 0, 1], deep: ['#3d0206', 0.2, 0, 1], amber: ['#cfd3d6', 0.12, 0.1, 1], lamp: ['#ffffff', 0.3, 0], tire: ['#2b2b2c', 0.78, 0], disc: ['#9a9b9e', 0.32, 1], caliper: ['#b3121a', 0.35, 0, 1], rubber: ['#101011', 0.8, 0], plate: ['#e8e8e6', 0.5, 0], frame: ['#5b5e61', 0.36, 0.75], tow: ['#c4121a', 0.4, 0, 1], lens: ['#dde1e4', 0.16, 0.45, 1],
   pipe: ['#c9cacc', 0.2, 1],
   // the engine
@@ -66,7 +67,7 @@ export const CARS: readonly Car[] = [
   {
     id: 'turbos', kind: 'Rear engine', brand: 'Porsche', name: '911 Turbo S', years: '992, from 2026', about: 'Wide hips, intakes behind the doors, a wing that rises, and a twin turbo flat six hung out behind the back wheels.',
     file: 'turbos', axles: [1.225, -1.225], hub: 0.356, out: 0.772, front: { hub: 0.343, size: 0.965 }, tire: '325/30 R21', bead: 0.267, plate: 'TURBO S',
-    black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.5, 0], frame: ['#8d9195', 0.24, 0.9], chrome: ['#d5d7d9', 0.12, 1], caliper: ['#e8b400', 0.3, 0, 1], disc: ['#77787c', 0.4, 0.7], led: ['#ffffff', 0.25, 0], eye: ['#0c0e12', 0.04, 0.1, 1] },
+    black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.5, 0], frame: ['#8d9195', 0.24, 0.9], chrome: ['#d5d7d9', 0.12, 1], caliper: ['#e8b400', 0.3, 0, 1], disc: ['#77787c', 0.4, 0.7] },
     colors: [
       { id: 'vanadium', name: 'Vanadium Grey', color: '#5b5e67', finish: 'metallic' },
       { id: 'oak', name: 'Oak Green', color: '#1f3428', finish: 'metallic' },
@@ -223,7 +224,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'mustang', kind: 'Muscle', brand: 'Ford', name: 'Mustang GT', years: '2024 on, Performance Pack', about: 'A long hood with a vent in it, three bars in every light and wide hips over the back wheels.',
-    file: 'mustang', axles: [1.36, -1.36], hub: 0.339, out: 0.79, tire: '275/40 R19', bead: 0.241, plate: 'MUSTANG',
+    file: 'mustang', axles: [1.36, -1.36], hub: 0.339, out: 0.784, tire: '275/40 R19', bead: 0.241, plate: 'MUSTANG',
     black: ['#101113', 0.3, 0, 1], start: [], paint: { amber: ['#3a2410', 0.25, 0, 1], trim: ['#1a1b1d', 0.55, 0] },
     colors: [
       { id: 'grabber', name: 'Grabber Blue', color: '#0a62c4', finish: 'solid' },
@@ -257,7 +258,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'porsche', kind: 'Rear engine', brand: 'Porsche', name: '911 Carrera S', years: '992, from 2025', about: 'Round headlights, wide hips and one roofline that runs all the way to the back bumper.',
-    file: 'p911', axles: [1.225, -1.225], hub: 0.351, out: 0.78, front: { hub: 0.333, size: 0.949 }, tire: '305/30 R21', bead: 0.267, plate: '911',
+    file: 'p911', axles: [1.225, -1.225], hub: 0.351, out: 0.757, front: { hub: 0.333, size: 0.949 }, tire: '305/30 R21', bead: 0.267, plate: '911',
     black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.55, 0], frame: ['#8d9195', 0.24, 0.9], amber: ['#d2560a', 0.14, 0, 1], chrome: ['#d5d7d9', 0.12, 1] },
     colors: [
       { id: 'guards', name: 'Guards Red', color: '#c20d14', finish: 'solid' },
@@ -289,7 +290,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'corvette', kind: 'Mid engine', brand: 'Chevrolet', name: 'Corvette Stingray', years: 'C8, from 2020', about: 'The engine sits behind the seats, under the glass. A black boomerang behind each door feeds it air.',
-    file: 'c8', axles: [1.361, -1.361], hub: 0.34, out: 0.8, front: { hub: 0.322, size: 0.947 }, tire: '305/30 R20', bead: 0.254, plate: 'CORVETTE',
+    file: 'c8', axles: [1.361, -1.361], hub: 0.34, out: 0.78, front: { hub: 0.322, size: 0.947 }, tire: '305/30 R20', bead: 0.254, plate: 'CORVETTE',
     black: ['#0e0f11', 0.24, 0, 1], start: ['wing', 'blade'], paint: { trim: ['#17181a', 0.55, 0], frame: ['#a9aaab', 0.2, 1], amber: ['#d2560a', 0.14, 0, 1] },
     colors: [
       { id: 'torch', name: 'Torch Red', color: '#b4101a', finish: 'solid' },
@@ -321,7 +322,7 @@ export const CARS: readonly Car[] = [
   },
   {
     id: 'm3', kind: 'Sedan', brand: 'BMW', name: 'M3 Competition', years: 'G80, from 2025', about: 'Two tall grilles, wide arches, a vent behind each front wheel and four pipes.',
-    file: 'm3', axles: [1.4285, -1.4285], hub: 0.333, out: 0.787, tire: '285/30 R20', bead: 0.254, plate: 'M3',
+    file: 'm3', axles: [1.4285, -1.4285], hub: 0.333, out: 0.768, tire: '285/30 R20', bead: 0.254, plate: 'M3',
     start: [], paint: { trim: ['#17181a', 0.55, 0], amber: ['#d2560a', 0.14, 0, 1], frame: ['#3a3b3e', 0.22, 0.9] },
     colors: [
       { id: 'green', name: 'Isle of Man Green', color: '#0c5a41', finish: 'metallic' },

@@ -8,13 +8,14 @@ from scipy.ndimage import gaussian_filter1d
 from bits import handle, mirror, tag
 from inside import cabin, hollow
 from mesh import glue, light, moved, other, pair, skin, spin, write
+from swell import arch, waist
 from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
 from wheels import barrel, brake, tire
 
 AXLE = 1225.0
 HUB = 351.0
 HUB_F = 333.0
-TRACK = 780.0
+TRACK = 757.0
 GAP = 3.0
 # the front wheels are an inch smaller
 FRONT = 0.949
@@ -32,7 +33,7 @@ def line(*spots, soft=60):
 
 
 # ---- the shape of the body, all read off the photos ----
-WIDE = line((2300, 640), (2050, 742), (1849, 790), (1619, 852), (1422, 894), (1225, 908), (1000, 894), (800, 866), (625, 850), (300, 843), (0, 843), (-300, 851), (-533, 866), (-800, 893), (-1000, 912), (-1225, 926), (-1500, 912), (-1700, 882), (-1900, 834), (-2100, 770), (-2400, 680), soft=110)
+WIDE = line((2300, 690), (2050, 796), (1849, 850), (1619, 880), (1422, 889), (1225, 890), (1000, 880), (800, 859), (625, 846), (300, 838), (0, 837), (-300, 843), (-533, 853), (-800, 874), (-1000, 889), (-1225, 896), (-1500, 890), (-1700, 872), (-1900, 836), (-2100, 780), (-2400, 680), soft=110)
 SIDE = line((150, -20), (220, -9), (300, -3), (420, 0), (560, 0), (700, -4), soft=60)
 DECK = line((2330, 380), (2175, 448), (2085, 500), (1990, 548), (1869, 604), (1720, 664), (1510, 732), (1225, 800), (1000, 836), (800, 856), (500, 870), (0, 880), (-500, 900), (-900, 930), (-1225, 940), (-1600, 896), (-1860, 846), (-2050, 800), (-2200, 762), soft=70)
 RISE = line((2300, -60), (2060, -40), (1849, -6), (1650, 30), (1466, 72), (1225, 54), (1000, 22), (700, 0), (300, -8), (-300, -8), (-700, -20), (-1225, -100), (-1600, -106), (-1866, -100), (-2300, -90), soft=110)
@@ -48,7 +49,7 @@ def melt(a, b, k):
 
 
 def half(x, y):
-    return WIDE(x) + SIDE(y) - 0.00105 * np.clip(y - 560, 0, None) ** 2
+    return WIDE(x) + SIDE(y) - 0.00105 * np.clip(y - 560, 0, None) ** 2 + arch(x, y, AXLE, HUB_F, 364, 26, 125, 170) + arch(x, y, -AXLE, HUB, 382, 27, 160, 250) + waist(x, y, -590, 710, 432, 18, 262, 14)
 
 
 def deck(x, z):
@@ -131,8 +132,8 @@ def comb(u, v, size=34.0, wall=1.6):
 DOOR = rounded([(-548, 905), (-548, 880), (-596, 815), (-616, 738), (-600, 640), (-548, 515), (-462, 405), (-380, 338), (-290, 299), (-100, 281), (225, 275), (628, 269), (642, 430), (660, 590), (668, 715), (652, 812), (614, 866), (600, 905)], [4, 40, 120, 200, 300, 400, 300, 200, 200, 500, 900, 8, 500, 500, 200, 120, 30, 4])
 GLASS = rounded([(-1202, 962), (-1178, 986), (-1106, 1020), (-943, 1084), (-778, 1130), (-600, 1170), (-446, 1196), (-279, 1208), (-111, 1206), (10, 1177), (130, 1123), (253, 1050), (374, 958), (464, 874), (222, 878), (-189, 888), (-500, 893), (-679, 899), (-925, 910), (-1093, 926), (-1180, 942)], [16, 60, 200, 400, 600, 600, 500, 500, 400, 400, 400, 500, 600, 10, 700, 900, 900, 900, 700, 200, 24])
 SPIN = np.linspace(0, 2 * np.pi, 40, endpoint=False)
-FRONT_OPEN = curve(np.column_stack([np.cos(SPIN) * 382, np.sin(SPIN) * 386]) + [AXLE - 26, HUB_F], 120)
-REAR_OPEN = curve(np.column_stack([np.cos(SPIN) * 390, np.sin(SPIN) * 386]) + [-AXLE - 4, HUB], 120)
+FRONT_OPEN = curve(np.column_stack([np.cos(SPIN) * 361, np.sin(SPIN) * 359]) + [AXLE - 2, HUB_F], 120)
+REAR_OPEN = curve(np.column_stack([np.cos(SPIN) * 379, np.sin(SPIN) * 376]) + [-AXLE, HUB], 120)
 HOOD = rounded(around((1983, 0), (1977, 240), (1960, 358), (1850, 408), (1650, 452), (1431, 505), (1164, 560), (930, 600), (780, 600), (780, 0)), [900, 400, 26, 200, 500, 500, 500, 200, 4, 4, 4, 200, 500, 500, 500, 200, 26, 400])
 SCREEN = rounded(around((224, 0), (196, 240), (163, 370), (138, 526), (303, 584), (432, 617), (588, 662), (650, 625), (712, 490), (802, 285), (836, 120), (838, 0)), [900, 500, 200, 40, 600, 600, 40, 60, 300, 400, 500, 900, 500, 400, 300, 60, 40, 600, 600, 40, 200, 500])
 BACK = rounded(around((-944, 0), (-932, 400), (-952, 474), (-1127, 486), (-1328, 500), (-1626, 510), (-1782, 520), (-1862, 505), (-1925, 420), (-1978, 200), (-1990, 0)), [900, 200, 40, 500, 500, 500, 300, 60, 160, 500, 900, 500, 160, 60, 300, 500, 500, 500, 40, 200])
@@ -347,17 +348,19 @@ def p911(out):
     b = Block((1330, 480, 490), (1880, 850, 860), 3.0)
     d, q = above(b, lamp), body(b)
     add("gloss", pair(skin(b, np.minimum(both(np.abs(q + 70) - 4, d - 5, 1), both(both(q + 5, -q - 72, 1), np.maximum(-d - 4, d - 5), 1)), 8000)))
-    add("chrome", pair(skin(b, both(both(np.abs(d + 14) - 3, np.maximum(q + 12, -q - 40), 3), d + 6, 1), 7000)))
+    add("gloss", pair(skin(b, both(both(np.abs(d + 14) - 3, np.maximum(q + 12, -q - 40), 3), d + 6, 1), 7000)))
     # lengthwise and across, as seen on the slope of the lamp
     u, v = (b.x - 1606) / 240, (b.z - 668) / 150
     dash_ = None
     for u0, v0 in ((0.22, 0.42), (0.22, -0.42), (-0.24, 0.42), (-0.24, -0.42)):
-        one = both(np.abs(u - u0 + 0.25 * v0 * (v - v0)) * 240 - 8, np.abs(v - v0) * 150 - 38, 5)
+        one = both(np.abs(u - u0 + 0.25 * v0 * (v - v0)) * 240 - 7, np.abs(v - v0) * 150 - 34, 5)
         dash_ = one if dash_ is None else np.minimum(dash_, one)
-    add("lens", pair(skin(b, both(both(dash_, np.maximum(q + 16, -q - 40), 4), d + 24, 2), 8000)))
+    add("led", pair(skin(b, both(both(dash_, np.maximum(q + 16, -q - 40), 4), d + 24, 2), 8000)))
     far = np.hypot(u * 240, v * 150)
     bowl = q + 34 + 26 * (1 - np.clip(far / 60, 0, 1) ** 2)
-    add("frame", pair(skin(b, both(np.maximum(bowl, -bowl - 6), d + 22, 2), 7000)))
+    add("gloss", pair(skin(b, both(np.maximum(bowl, -bowl - 6), d + 22, 2), 7000)))
+    # a round glass eye in the middle
+    add("eye", pair(skin(b, both(both(q + 20 + 18 * (np.clip(far / 34, 0, 1.4) ** 2), -q - 60, 1), far - 34, 2), 6000)))
     q = body(b, 1)
     add("cover", pair(skin(b, both(both(q, -q - 7, 1), d + 1, 1), 9000, shape=lambda p: body(p, 1))))
     # the slim turn lights beside them
@@ -440,7 +443,7 @@ def p911(out):
     add("dark", pair(skin(b, f, 4000)))
 
     done = {k: glue(*v) for k, v in parts.items() if v}
-    rubber = tire(305, 30, 21)
+    rubber = tire(302, 29, 21)
     small = {**rubber, "pos": rubber["pos"] * FRONT}
     done["wheels"] = glue(pair(moved(small, (AXLE, HUB_F, TRACK))), pair(moved(rubber, (-AXLE, HUB, TRACK))))
     light(done, shadow=f"{out}/p911-shade.png")

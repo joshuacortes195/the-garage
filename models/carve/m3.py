@@ -13,7 +13,7 @@ from wheels import barrel, brake, tire
 
 AXLE = 1428.5
 HUB = 333.0
-TRACK = 787.0
+TRACK = 768.0
 GAP = 3.0
 
 

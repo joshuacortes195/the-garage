@@ -13,8 +13,8 @@ from wheels import barrel, brake, tire, zigzag
 
 AXLE = 1360.0
 HUB = 339.0
-FRONT_TRACK = 787.0
-REAR_TRACK = 805.0
+FRONT_TRACK = 784.0
+REAR_TRACK = 784.0
 GAP = 3.0
 
 

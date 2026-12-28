@@ -8,6 +8,8 @@ import { Beams, Smoke, Sparks } from './air.ts';
 export const PIPES = 2.1, BAY = 3.4, PISTONS = 5.2, OUT = 7.3, LANDED = 10.6;
 // when the lights come up and when the controls may show
 export const LIGHTS = 8.5;
+// the ray traced film melts into the live one here, while both look at the same spot
+export const MELT = 8.7;
 export const ENGINE = ['flat6-block', 'flat6-top', 'flat6-crank', 'flat6-piston', 'flat6-rod'] as const;
 
 // the same numbers the engine was carved with, in metres

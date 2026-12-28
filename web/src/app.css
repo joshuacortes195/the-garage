@@ -81,6 +81,10 @@ dd { font-weight: 600; line-height: 1.25; }
 /* on the way in the controls are put away and it starts from black. they come back with the lights */
 .coming body::before { content: ''; position: fixed; inset: 0; z-index: 5; background: #060607; pointer-events: none; }
 .rolling body::before { opacity: 0; transition: opacity 420ms; }
+/* the ray traced film lies over the live one until they look the same */
+.reel { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
+.traced .reel { opacity: 1; }
+.melting .reel { opacity: 0; transition: opacity 650ms ease-in-out; }
 .coming main > :not(canvas) { opacity: 0; pointer-events: none; }
 .arriving main > :not(canvas) { opacity: 1; transition: opacity 800ms cubic-bezier(0.3, 0, 0.3, 1); }
 .skip { position: fixed; z-index: 6; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 13px; color: rgba(255, 255, 255, 0.66); pointer-events: none; white-space: nowrap; }
@@ -97,6 +101,19 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.45); }
 .lot section button[aria-current] b { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--yellow); text-underline-offset: 5px; }
 .lot img { flex: none; object-fit: cover; border-radius: 4px; }
 .lot b { display: block; font: 700 25px/1.1 'Barlow Semi Condensed', 'Barlow', sans-serif; }
+
+/* the ray traced photos, over the whole screen */
+.photos { inset: 0; width: 100%; height: 100%; background: #0b0c0d; color: var(--paper); overflow: hidden; }
+.photos[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.strip img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: center; }
+.under { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px var(--right) max(12px, env(safe-area-inset-bottom)) var(--left); }
+.under p { min-width: 0; line-height: 1.25; }
+.under span { display: block; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.under div { display: flex; gap: 8px; flex: none; }
+.under button { min-height: 46px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--steel-2); color: var(--paper); font-weight: 600; }
+.under button[aria-disabled='true'] { opacity: 0.4; cursor: default; }
+.under .main { background: var(--yellow); color: var(--steel); }
 
 @media (hover: hover) {
   .doors button:hover, .lot-top button:hover { background: var(--steel-2); }
@@ -150,5 +167,11 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.45); }
   .work { position: absolute; top: 0; right: 0; bottom: 0; width: var(--side); min-height: 0; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 14px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); align-content: stretch; pointer-events: auto; }
   .tabs button { min-height: 50px; font-size: 18px; padding: 0 5px; }
   .drawer { max-height: none; justify-content: flex-start; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+/* an upright phone has room for all three photos at once */
+@media (max-width: 860px) and (orientation: portrait) {
+  .strip { flex-direction: column; justify-content: safe center; gap: 8px; overflow: hidden auto; scroll-snap-type: none; }
+  .strip img { flex: none; height: auto; }
+  .under span, .under button:not(.main) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

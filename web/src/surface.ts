@@ -123,7 +123,9 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
     swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       float open_ = ${stuff === 'leather' || stuff === 'cloth' ? '0.1 + 0.9 * ' : ''}vColor.r, facing = saturate(dot(geometryNormal, geometryViewDir));
       float gleam = saturate(pow(facing + open_, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + open_);
-      irradiance *= open_; radiance *= gleam;${DEEP[stuff] ? `
+      irradiance *= open_; radiance *= gleam;${clear ? `
+      // a ceiling lamp seen in a window glares, but it shouldn't turn the whole pane into white paint
+      radiance /= 1.0 + 0.14 * max(radiance.r, max(radiance.g, radiance.b));` : ''}${DEEP[stuff] ? `
       // light that sinks into soft stuff and comes back out, from the far side and around the corner
       irradiance += (getIBLIrradiance(-geometryNormal) + getIBLIrradiance(normalize(geometryNormal + geometryViewDir))) * 0.5 * vec3(${DEEP[stuff]!.map((v) => v.toFixed(3)).join(', ')}) * open_;` : ''}
       #ifdef USE_CLEARCOAT

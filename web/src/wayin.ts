@@ -13,11 +13,10 @@ type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
 // what the 3d view does for it: load the engine too, roll the film, or be done with it
 export type Film = { load(): void; roll(reel: HTMLVideoElement | null): boolean; cut(): void };
 
-// only on the first visit of a session, on the plain address, to someone who's looking and didn't ask for less motion.
-// a browser that can't remember it was shown never shows it
-// the page writes its own build into the address, so the plain one also counts when it's spelled out
-export function wantsWayIn(o: { hash: string; plain: string; still: boolean; hidden: boolean; shelf: () => Shelf }): boolean {
-  if (o.still || o.hidden || (o.hash.length > 1 && o.hash !== o.plain)) return false;
+// on the first visit in a tab, whatever the address says, unless someone asked for less motion. a tab opened in the background
+// waits behind its loading screen until it's looked at. a browser that can't remember it was shown never shows it
+export function wantsWayIn(o: { still: boolean; shelf: () => Shelf }): boolean {
+  if (o.still) return false;
   try {
     if (o.shelf().getItem(SEEN) !== null) return false;
     o.shelf().setItem(TRY, '1');
@@ -33,6 +32,8 @@ export class WayIn {
   // the same film, ray traced ahead of time. it only plays when it's all here by the time the car is, otherwise the live one does
   private readonly reel = document.createElement('video');
   private going = false; private over = false;
+  // what the page does when it's over
+  private after: (() => void) | null = null;
 
   constructor() {
     this.page.classList.add('coming');
@@ -44,6 +45,7 @@ export class WayIn {
     document.body.append(this.reel, this.hint);
   }
 
+  whenOver(after: () => void) { this.after = after; }
   use(film: Film) { if (!this.over) { this.film = film; film.load(); } }
   // a small scroll on a trackpad happens by accident, so it doesn't end it. it doesn't reach the page either
   private readonly hush = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
@@ -87,5 +89,6 @@ export class WayIn {
     this.reel.load();
     this.reel.remove();
     this.page.classList.remove('coming', 'rolling', 'arriving', 'traced', 'melting');
+    this.after?.();
   };
 }

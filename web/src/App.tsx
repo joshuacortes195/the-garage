@@ -12,7 +12,7 @@ const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
 type Tab = (typeof TABS)[number][0];
 
 export function App({ wayIn }: { wayIn: WayIn | null }) {
-  const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
+  const [build, setBuild] = useState<Build>(() => { const asked = readBuild(location.hash), first = readBuild(''); return wayIn && asked.car !== first.car ? first : asked; });
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [tab, setTab] = useState<Tab>('paint');
   const [view, setView] = useState('front');
@@ -26,6 +26,9 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
     const measure = () => s.setCovered(SIDEWAYS.matches ? 1 - work.current!.getBoundingClientRect().left / innerWidth : 0, top.current!.getBoundingClientRect().bottom / innerHeight, 1 - looks.current!.getBoundingClientRect().top / innerHeight);
     measure();
+    // the film is about the first car. a link to another one gets that car right after
+    const asked = readBuild(location.hash);
+    wayIn?.whenOver(() => { if (asked.car !== readBuild('').car) { setBuild(asked); setView('front'); } });
     wayIn?.use(s);
     const watch = new ResizeObserver(measure);
     watch.observe(work.current!);

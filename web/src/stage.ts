@@ -191,10 +191,13 @@ export class Stage {
     this.rolling = false;
     if (this.dome) this.dome.material.uniforms.lit.value = 1;
     this.scene.environmentIntensity = 1;
+    // the page after the film has fewer lights, which makes every shader a different one, so that gets drawn too
+    if (this.film) this.film.group.visible = false;
     // then it waits for a few smooth frames in a row, but not forever
     this.wake = 2; this.fresh = true;
     for (let good = 0, was = performance.now(); (good < 5 || this.held < 3) && performance.now() - start < 6000;) { await frame(); const now = performance.now(); good = now - was < 60 ? good + 1 : 0; was = now; }
     this.settle();
+    if (this.film) this.film.group.visible = true;
     // the film starts on a card with nothing else left to do
     this.paused = spots.length > 0;
     ended('warm');

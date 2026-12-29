@@ -207,14 +207,14 @@ export class Stage {
   // with a reel, the ray traced film plays on top and the live one only joins in for the end
   roll(reel: HTMLVideoElement | null) { this.time = 0; this.paused = false; this.reel = reel; this.rolling = !!this.film; return this.rolling; }
   cut() { this.paused = false; this.film?.done(); this.film = null; this.engine = null; this.reel = null; this.rolling = false; this.wake = 9; if (this.dome) this.dome.material.uniforms.lit.value = 1; this.scene.environmentIntensity = 1; }
-  // glides to a spot. jump goes there right away
+  // glides to a spot. jump goes there right away, and wakes the picture up since nothing is left to glide
   look(v: View, jump = false) {
     this.wantAt.set(...v.at);
     this.wantSpan = v.span;
     const turn = v.yaw - this.wantYaw;
     this.wantYaw += Math.atan2(Math.sin(turn), Math.cos(turn));
     this.wantPitch = v.pitch;
-    if (jump || this.still.matches) { this.at.copy(this.wantAt); this.span = this.wantSpan * (jump && !this.still.matches ? 1.25 : 1); this.yaw = this.wantYaw; this.pitch = this.wantPitch; }
+    if (jump || this.still.matches) { this.at.copy(this.wantAt); this.span = this.wantSpan * (jump && !this.still.matches ? 1.25 : 1); this.yaw = this.wantYaw; this.pitch = this.wantPitch; this.wake = 3; }
   }
   turn(dx: number, dy: number) {
     this.wantYaw -= dx * 0.006;

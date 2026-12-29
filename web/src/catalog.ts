@@ -11,7 +11,8 @@ export type Wheel = { id: string; name: string; file: string; rim: Paint; lip?: 
 export type Trim = { id: string; name: string; parts: readonly string[] };
 // a spot on the car where you can swap the part. the first pick is what the factory put there.
 // a pick with a file brings its own part, one without just leaves the spot empty. quiet is the trim it leaves nothing to paint on
-export type Pick = { id: string; name: string; note: string; file?: string; quiet?: string };
+// from is the page that says it fits
+export type Pick = { id: string; name: string; note: string; file?: string; quiet?: string; from?: { name: string; url: string } };
 export type Spot = { id: string; name: string; view: string; picks: readonly Pick[] };
 // a spot the camera can go to, in metres: where it looks, how far around it, and from which side
 export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number };
@@ -43,7 +44,7 @@ export type Car = {
 export const STUFF: Record<string, Stuff> = {
   paint: 'paint', roof: 'paint', hood: 'paint', wing: 'paint', stripe: 'paint', flare: 'paint', bumper: 'paint', door: 'paint',
   carbon: 'carbon', fin: 'metal', pipe: 'metal', cast: 'metal', cutface: 'plastic', steel: 'metal', poly: 'plastic', redcap: 'plastic', hot: 'metal', fan: 'plastic', trim: 'plastic', rubber: 'plastic', dark: 'plastic', dash: 'plastic', tire: 'tire', disc: 'disc', chrome: 'metal', frame: 'metal', guard: 'metal', lip: 'metal', rim: 'paint',
-  red: 'lens', lamp: 'lens', led: 'plain', eye: 'plain', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth',
+  red: 'lens', lamp: 'lens', led: 'plain', eye: 'plain', deep: 'lens', amber: 'lens', plate: 'plate', cover: 'glass', marker: 'lens', beam: 'ribbed', glass: 'glass', seat: 'leather', carpet: 'cloth', liner: 'cloth', top: 'cloth',
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
@@ -54,6 +55,8 @@ export const PAINT: Record<string, Paint> = {
   // the engine
   cast: ['#a4a6a8', 0.42, 0.9], cutface: ['#8f1f1c', 0.5, 0.1], steel: ['#8b8d91', 0.3, 1], poly: ['#1c1d1f', 0.5, 0.05], redcap: ['#b3121a', 0.4, 0], hot: ['#8a6a55', 0.42, 0.9], fan: ['#141517', 0.4, 0.1], carbon: ['#1d1e20', 0.38, 0.3, 1], fin: ['#3b3d40', 0.5, 0.8],
   marker: ['#d9790f', 0.2, 0, 1], guard: ['#b4b6b8', 0.38, 0.85],
+  // a cloth top
+  top: ['#1c1d1f', 0.94, 0],
   // the inside
   seat: ['#1f2022', 0.5, 0], dash: ['#232427', 0.62, 0], carpet: ['#17181a', 0.95, 0], liner: ['#6a6965', 0.95, 0], gauge: ['#0a0a0b', 0.3, 0], screen: ['#0c1016', 0.08, 0], mirror: ['#d8dadc', 0.03, 1], cover: ['#ffffff', 0.02, 0], beam: ['#ffffff', 0.05, 0],
 };
@@ -83,6 +86,8 @@ export const CARS: readonly Car[] = [
       { id: 'bronze', name: 'Bronze grey, center lock', file: 'turbos-wheel', rim: ['#6f675b', 0.3, 0.9, 1], lip: ['#8d8372', 0.26, 0.95], swatch: '#7d7466' },
       { id: 'black', name: 'Black, center lock', file: 'turbos-wheel', rim: ['#141517', 0.34, 0.3, 1], lip: ['#1b1c1e', 0.3, 0.5], swatch: '#1b1c1e' },
       { id: 'silver', name: 'Silver, center lock', file: 'turbos-wheel', rim: ['#b9bcbf', 0.24, 0.95, 1], lip: ['#cfd1d4', 0.22, 1], swatch: '#b9bcbf' },
+      { id: 'ten', name: 'Ten spoke, silver', file: 'turbos-ten', rim: ['#c4c6c9', 0.24, 1], swatch: '#c4c6c9' },
+      { id: 'tenblack', name: 'Ten spoke, black', file: 'turbos-ten', rim: ['#1b1c1e', 0.36, 0.5, 1], swatch: '#1b1c1e' },
     ],
     trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'wing', name: 'Wing', parts: ['wing'] }],
     specs: [['Engine', '3.6 L twin turbo flat six, hybrid'], ['Power', '701 hp'], ['Torque', '590 lb-ft'], ['0 to 60', '2.4 s'], ['Top speed', '200 mph'], ['Length', '4,551 mm'], ['Width', '1,900 mm'], ['Height', '1,305 mm'], ['Wheelbase', '2,450 mm'], ['Brakes', 'Carbon ceramic, 16.5 in front'], ['Tires', '255/35 R20 front, 325/30 R21 rear'], ['Weight', '3,829 lb']],
@@ -148,6 +153,17 @@ export const CARS: readonly Car[] = [
       { id: 'ring', name: 'Bolted ring, beadlock style', file: 'wrangler-ring', rim: ['#18191b', 0.36, 0.5, 1], lip: ['#c9cbce', 0.28, 1], swatch: '#c9cbce' },
     ],
     trims: [{ id: 'roof', name: 'Hard top', parts: ['roof'] }, { id: 'flares', name: 'Fenders', parts: ['flare'] }, { id: 'bumper', name: 'Bumpers', parts: ['bumper'] }],
+    kit: [
+      { id: 'bumper', name: 'Front bumper', view: 'front', picks: [
+        { id: 'stock', name: 'Factory', note: 'The one it came with' },
+        { id: 'redrock', name: 'RedRock stubby', note: 'Steel, with a hoop, two lights and a winch', file: 'wrangler-winch', from: { name: 'ExtremeTerrain', url: 'https://www.extremeterrain.com/redrock-4x4-stubby-front-bumper-w-led-fog-lights-winch-mount-overrider-2018.html' } },
+      ] },
+      { id: 'top', name: 'Top', view: 'back', picks: [
+        { id: 'stock', name: 'Factory', note: 'Three piece hardtop' },
+        { id: 'halftop', name: 'Bestop Trektop Halftop', note: 'Black cloth over the seats, a flat cover behind', file: 'wrangler-halftop', quiet: 'roof', from: { name: 'Quadratec', url: 'https://www.quadratec.com/products/bestop-trektop-halftop-wrangler-jl' } },
+        { id: 'off', name: 'Top off', note: 'Open to the sky', quiet: 'roof' },
+      ] },
+    ],
     specs: [['Engine', '2.0 L turbo four or 3.6 L V6'], ['Power', '270 hp or 285 hp'], ['Length', '166.8 in'], ['Width', '73.9 in'], ['Height', '73.6 in'], ['Wheelbase', '96.8 in'], ['Clearance', '10.8 in'], ['Tires', 'LT285/70R17'], ['Weight', '4,309 lb']],
     views: [
       { id: 'front', name: 'Front', at: [0.08, 0.84, 0], span: 5, yaw: 0.92, pitch: 0.12 },
@@ -179,6 +195,12 @@ export const CARS: readonly Car[] = [
       { id: 'six', name: 'Six spoke, TE37 style', file: 'raptor-six', rim: ['#7a5630', 0.36, 0.85, 1], swatch: '#7a5630' },
     ],
     trims: [{ id: 'flares', name: 'Wheel arches', parts: ['flare'] }, { id: 'bumpers', name: 'Bumpers', parts: ['bumper'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }],
+    kit: [
+      { id: 'bumper', name: 'Front bumper', view: 'front', picks: [
+        { id: 'stock', name: 'Factory', note: 'The one it came with' },
+        { id: 'bomber', name: 'ADD Bomber', note: 'Flat steel plates around two rows of lights', file: 'raptor-steel', from: { name: 'Addictive Desert Designs', url: 'https://www.addictivedesertdesigns.com/2021-bomber-raptor-front-bumper-light-bars' } },
+      ] },
+    ],
     specs: [['Engine', '3.5 L twin turbo V6'], ['Power', '450 hp'], ['Torque', '510 lb-ft'], ['Length', '232.6 in'], ['Width', '86.6 in'], ['Height', 'Up to 80.7 in'], ['Wheelbase', '145.4 in'], ['Tires', '37x12.5R17'], ['Weight', 'From 5,740 lb']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.86, 0], span: 7.2, yaw: 0.85, pitch: 0.1 },
@@ -212,6 +234,16 @@ export const CARS: readonly Car[] = [
       { id: 'y', name: 'Split spoke, BBS SR style', file: 'challenger-y', rim: ['#6a6d71', 0.3, 0.9, 1], swatch: '#6a6d71' },
     ],
     trims: [{ id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'wing', name: 'Spoiler', parts: ['wing'] }],
+    kit: [
+      { id: 'chin', name: 'Front splitter', view: 'front', picks: [
+        { id: 'stock', name: 'Factory', note: 'The short lip it came with' },
+        { id: 'vzw', name: 'VZW chin splitter', note: 'Textured black, held by two rods', file: 'challenger-chin', from: { name: 'AmericanMuscle', url: 'https://americanmuscle.com/challenger-front-chin-splitter-textured-black-vz101847.html' } },
+      ] },
+      { id: 'wicker', name: 'Spoiler edge', view: 'back', picks: [
+        { id: 'stock', name: 'Factory', note: 'The spoiler on its own' },
+        { id: 'v3r', name: 'V3R wicker bill', note: 'A gloss black strip that stands up on the edge', file: 'challenger-wicker', from: { name: 'AmericanMuscle', url: 'https://www.americanmuscle.com/challenger-v3r-wicker-bill-hellcat-redeye-spoiler-add-on-gloss-black-vz102289-gb.html' } },
+      ] },
+    ],
     specs: [['Engine', '6.2 L supercharged V8'], ['Power', '717 hp'], ['Length', '197.5 in'], ['Wheelbase', '116 in'], ['Clearance', '4.5 in'], ['Tires', '305/35ZR20'], ['Weight', '4,446 lb']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.56, 0], span: 5.6, yaw: 0.85, pitch: 0.13 },
@@ -246,6 +278,16 @@ export const CARS: readonly Car[] = [
       { id: 'y', name: 'Split spoke, BBS SR style', file: 'mustang-y', rim: ['#6a6d71', 0.3, 0.9, 1], swatch: '#6a6d71' },
     ],
     trims: [{ id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'wing', name: 'Trunk', parts: ['wing'] }],
+    kit: [
+      { id: 'spoiler', name: 'Spoiler', view: 'back', picks: [
+        { id: 'stock', name: 'Factory', note: 'A clean trunk' },
+        { id: 'gt', name: 'Performance Pack style', note: 'Matte black with a carbon flap standing on it', file: 'mustang-spoiler', from: { name: 'AmericanMuscle', url: 'https://www.americanmuscle.com/mustang-gt-performance-pack-style-rear-spoiler-gurney-flap-spoiler-891-abs-splitter-752-bkcf.html' } },
+      ] },
+      { id: 'skirts', name: 'Side skirts', view: 'side', picks: [
+        { id: 'stock', name: 'Factory', note: 'Plain rockers' },
+        { id: 'carbon', name: 'Carbonaddons carbon', note: 'Real carbon, with a small fin ahead of each back wheel', file: 'mustang-skirts', from: { name: 'AmericanMuscle', url: 'https://www.americanmuscle.com/carbonaddons-mustang-side-skirts-with-winglets-carbon-fiber-c1s4-m650-0716.html' } },
+      ] },
+    ],
     specs: [['Engine', '5.0 L V8'], ['Power', '480 hp'], ['Length', '189.4 in'], ['Width', '75.4 in'], ['Height', '55.0 in'], ['Wheelbase', '107 in'], ['Track', '62.0 in front, 64.7 in rear'], ['Tires', '255/40R19 front, 275/40R19 rear'], ['Weight', '3,827 lb']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.54, 0], span: 5.4, yaw: 0.85, pitch: 0.13 },
@@ -275,8 +317,16 @@ export const CARS: readonly Car[] = [
       { id: 'cut', name: 'Black with a cut face', file: 'p911-wheel', rim: ['#141517', 0.34, 0.3, 1], lip: ['#cfd1d4', 0.24, 1], swatch: '#b9bcbf' },
       { id: 'black', name: 'Black', file: 'p911-wheel', rim: ['#141517', 0.34, 0.3, 1], lip: ['#1b1c1e', 0.3, 0.5], swatch: '#1b1c1e' },
       { id: 'gold', name: 'Gold', file: 'p911-wheel', rim: ['#6d5630', 0.36, 0.85, 1], lip: ['#a98a4e', 0.3, 0.95], swatch: '#a98a4e' },
+      { id: 'six', name: 'Six spoke, TE37 style', file: 'p911-six', rim: ['#7a5630', 0.36, 0.85, 1], swatch: '#7a5630' },
+      { id: 'y', name: 'Split spoke, BBS SR style', file: 'p911-y', rim: ['#6a6d71', 0.3, 0.9, 1], swatch: '#6a6d71' },
     ],
     trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }],
+    kit: [
+      { id: 'tail', name: 'Rear spoiler', view: 'back', picks: [
+        { id: 'stock', name: 'Factory', note: 'Folded flat into the engine lid' },
+        { id: 'techart', name: 'TECHART Rear Spoiler III', note: 'A fixed tail with a carbon lip and a duct', file: 'p911-tail', from: { name: 'TECHART', url: 'https://www.techart.de/en/models/911/techart-for-992/exterior/' } },
+      ] },
+    ],
     specs: [['Engine', '3.0 L twin turbo flat six, behind the back wheels'], ['Power', '473 hp'], ['Length', '178.8 in'], ['Width', '72.9 in'], ['Height', '51.3 in'], ['Wheelbase', '96.5 in'], ['Tires', '245/35 R20 front, 305/30 R21 rear'], ['Weight', '3,424 lb']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.55, 0], span: 5.2, yaw: 0.85, pitch: 0.13 },
@@ -307,8 +357,16 @@ export const CARS: readonly Car[] = [
       { id: 'black', name: 'Black', file: 'c8-wheel', rim: ['#17181a', 0.26, 0.5, 1], swatch: '#1b1c1e' },
       { id: 'silver', name: 'Silver', file: 'c8-wheel', rim: ['#b4b7ba', 0.28, 0.9, 1], swatch: '#b4b7ba' },
       { id: 'bronze', name: 'Bronze', file: 'c8-wheel', rim: ['#6b5039', 0.32, 0.9, 1], swatch: '#6b5039' },
+      { id: 'six', name: 'Six spoke, TE37 style', file: 'c8-six', rim: ['#7a5630', 0.36, 0.85, 1], swatch: '#7a5630' },
+      { id: 'y', name: 'Split spoke, BBS SR style', file: 'c8-y', rim: ['#6a6d71', 0.3, 0.9, 1], swatch: '#6a6d71' },
     ],
     trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }, { id: 'wing', name: 'Spoiler', parts: ['wing'] }, { id: 'blade', name: 'Side blades', parts: ['flare'] }],
+    kit: [
+      { id: 'wing', name: 'Wing', view: 'back', picks: [
+        { id: 'stock', name: 'Factory', note: 'The low spoiler it came with' },
+        { id: 'high', name: 'High wing', note: 'The tall one, on four posts', file: 'c8-highwing', from: { name: 'AmericanMuscle', url: 'https://www.americanmuscle.com/corvette-high-wing-spoiler-carbon-flash-metallic-spoiler-268-abs.html' } },
+      ] },
+    ],
     specs: [['Engine', '6.2 L V8, behind the seats'], ['Power', '490 hp, 495 with the sport exhaust'], ['Length', '182.3 in'], ['Width', '76.1 in'], ['Height', '48.6 in'], ['Wheelbase', '107.2 in'], ['Tires', '245/35 R19 front, 305/30 R20 rear']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.5, 0], span: 5.4, yaw: 0.85, pitch: 0.13 },
@@ -339,8 +397,16 @@ export const CARS: readonly Car[] = [
       { id: 'cut', name: 'Black with a cut face', file: 'm3-wheel', rim: ['#141517', 0.34, 0.3, 1], lip: ['#cfd1d4', 0.24, 1], swatch: '#b9bcbf' },
       { id: 'black', name: 'Black', file: 'm3-wheel', rim: ['#141517', 0.34, 0.3, 1], lip: ['#1b1c1e', 0.3, 0.5], swatch: '#1b1c1e' },
       { id: 'bronze', name: 'Bronze', file: 'm3-wheel', rim: ['#5d4632', 0.36, 0.85, 1], lip: ['#6b5039', 0.32, 0.9], swatch: '#6b5039' },
+      { id: 'six', name: 'Six spoke, TE37 style', file: 'm3-six', rim: ['#7a5630', 0.36, 0.85, 1], swatch: '#7a5630' },
+      { id: 'y', name: 'Split spoke, BBS SR style', file: 'm3-y', rim: ['#6a6d71', 0.3, 0.9, 1], swatch: '#6a6d71' },
     ],
     trims: [{ id: 'roof', name: 'Roof', parts: ['roof'] }, { id: 'hood', name: 'Hood', parts: ['hood'] }],
+    kit: [
+      { id: 'lip', name: 'Front lip', view: 'front', picks: [
+        { id: 'stock', name: 'Factory', note: 'The bumper on its own' },
+        { id: 'mperf', name: 'M Performance splitter', note: 'Carbon, made by BMW', file: 'm3-splitter', from: { name: 'BimmerWorld', url: 'https://www.bimmerworld.com/Body-Aero/M-Performance-Carbon-Splitter-G80-G82-51192475168.html' } },
+      ] },
+    ],
     specs: [['Engine', '3.0 L twin turbo six'], ['Power', '503 hp, 523 hp with xDrive'], ['Length', '189.1 in'], ['Width', '74.3 in'], ['Height', '56.6 in'], ['Wheelbase', '112.5 in'], ['Track', '63.7 in front, 63.2 in rear'], ['Tires', '275/35 R19 front, 285/30 R20 rear'], ['Weight', '3,891 lb, 3,990 lb with xDrive']],
     views: [
       { id: 'front', name: 'Front', at: [0.1, 0.56, 0], span: 5.5, yaw: 0.85, pitch: 0.13 },
@@ -418,6 +484,7 @@ export const CARS: readonly Car[] = [
       { id: 'grey', name: 'Grey spokes, polished lip', file: 'camaro69-wheel', rim: ['#55585c', 0.42, 0.6], lip: ['#dcdde0', 0.1, 1], swatch: '#7d8185' },
       { id: 'polished', name: 'Polished', file: 'camaro69-wheel', rim: ['#d4d5d8', 0.16, 1], lip: ['#dcdde0', 0.1, 1], swatch: '#d4d5d8' },
       { id: 'black', name: 'Black spokes, polished lip', file: 'camaro69-wheel', rim: ['#141517', 0.4, 0.2, 1], lip: ['#dcdde0', 0.1, 1], swatch: '#1b1c1e' },
+      { id: 'slot', name: 'Slot mag, silver', file: 'camaro69-slot', rim: ['#c4c6c9', 0.24, 1], swatch: '#c4c6c9' },
     ],
     trims: [{ id: 'stripe', name: 'Stripes', parts: ['stripe'] }, { id: 'roof', name: 'Roof', parts: ['roof'] }],
     specs: [['Engines', '230 six up to a 427 V8'], ['Power', '140 to 430 hp'], ['Length', '186.0 in'], ['Width', '74.0 in'], ['Height', '51.1 in'], ['Wheelbase', '108.0 in'], ['Track', '59.6 in front, 59.5 in rear'], ['Tires', 'E78x14, or F70x14 on the SS']],

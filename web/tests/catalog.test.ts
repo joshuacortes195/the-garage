@@ -30,11 +30,19 @@ describe('the garage', () => {
       }
     }
     // parts you can swap: the factory one is in the car's own file, the rest bring theirs
-    const spots = partsIn(c.file).names.flatMap((n) => (n.includes(':') ? [n.split(':')[0]] : []));
-    expect([...new Set(spots)].sort()).toEqual((c.kit ?? []).map((s) => s.id).sort());
+    // some spots start out empty, like a trunk with no spoiler, so the car's file only has pieces for the ones that swap something out
+    const spots = [...new Set(partsIn(c.file).names.flatMap((n) => (n.includes(':') ? [n.split(':')[0]] : [])))];
+    expect((c.kit ?? []).map((s) => s.id)).toEqual(expect.arrayContaining(spots));
     for (const s of c.kit ?? []) {
       expect(c.views.map((v) => v.id)).toContain(s.view);
       expect(s.picks[0].file).toBeUndefined();
+      expect(s.picks.length).toBeGreaterThan(1);
+      expect(new Set(s.picks.map((p) => p.id)).size).toBe(s.picks.length);
+      // a switch that hides with a part has to exist, and a real part links the page I read
+      for (const p of s.picks) {
+        if (p.quiet) expect(c.trims.map((t) => t.id)).toContain(p.quiet);
+        if (p.from) expect(p.from.url).toMatch(/^https:\/\//);
+      }
       for (const p of s.picks) if (p.file) for (const n of partsIn(p.file).names) expect(paintsOf(startBuild(c)).paint[n], `${p.file} ${n}`).toBeDefined();
     }
     // the soft shadow it throws on the floor

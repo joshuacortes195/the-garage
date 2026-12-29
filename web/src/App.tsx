@@ -105,7 +105,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
               {car.kit?.map((s, i) => (
                 <fieldset key={s.id}><legend>{s.name}</legend>
                   <div>{s.picks.map((p) => <button key={p.id} type="button" aria-pressed={p === picks[i]} onClick={() => { change({ fit: picks.map((x, k) => (k === i ? p.id : x.id)) }); go(s.view); }}>{p.name}</button>)}</div>
-                  <p>{picks[i].note}</p>
+                  <p>{picks[i].note}{picks[i].from && <>. See it at <a href={picks[i].from.url} target="_blank" rel="noreferrer">{picks[i].from.name}</a></>}</p>
                 </fieldset>
               ))}
             </div>}

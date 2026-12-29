@@ -34,10 +34,12 @@ mkdir -p ../out && .venv/bin/python g63.py ../out
 .venv/bin/python c8.py ../out
 .venv/bin/python p911.py ../out
 .venv/bin/python rims.py ../out
-cd ../../web && node scripts/pack.mjs ../models/out g63 g63-wheel wrangler wrangler-wheel challenger challenger-wheel mustang mustang-wheel camaro69 camaro69-wheel g63-six wrangler-ring challenger-six challenger-y mustang-six mustang-y skyline skyline-wheel skyline-six skyline-y raptor raptor-wheel raptor-ring raptor-six m3 m3-wheel c8 c8-wheel p911 p911-wheel
+.venv/bin/python spots.py ../out
+.venv/bin/python kits.py ../out
+cd ../../web && node scripts/pack.mjs ../models/out g63 g63-wheel wrangler wrangler-wheel challenger challenger-wheel mustang mustang-wheel camaro69 camaro69-wheel g63-six wrangler-ring challenger-six challenger-y mustang-six mustang-y skyline skyline-wheel skyline-six skyline-y raptor raptor-wheel raptor-ring raptor-six m3 m3-wheel c8 c8-wheel p911 p911-wheel p911-six p911-y p911-tail c8-six c8-y c8-highwing m3-six m3-y m3-splitter turbos-ten camaro69-slot mustang-spoiler mustang-skirts challenger-chin challenger-wicker raptor-steel wrangler-winch wrangler-halftop
 ```
 
-`rims.py` makes the extra wheels. The last line packs the files small for the web. Copy the `-shade.png` files over too, those are the floor shadows. With the dev server running, `node scripts/pictures.mjs` takes the pictures for the list.
+`rims.py` makes the extra wheels. `spots.py` marks the pieces of a finished car that step aside for a swapped part, like the Raptor's front bumper, and `kits.py` carves the parts themselves (spoilers, wings, splitters, steel bumpers, tops) and shades each one next to its car. The last line packs the files small for the web. Copy the `-shade.png` files over too, those are the floor shadows. With the dev server running, `node scripts/pictures.mjs` takes the pictures for the list.
 
 ## the ray traced film
 

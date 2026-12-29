@@ -10,6 +10,8 @@ const SIDEWAYS = matchMedia('(max-height: 520px) and (orientation: landscape)');
 const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
 // the ray traced pictures every car has
 const SHOTS = ['from the front', 'from the back', 'up close'];
+// the cars whose pictures are done
+const SHOT = ['turbos', 'porsche', 'corvette', 'mustang', 'm3', 'g63'];
 type Tab = (typeof TABS)[number][0];
 
 export function App({ wayIn }: { wayIn: WayIn | null }) {
@@ -75,7 +77,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
           <p>{car.years}, {car.kind}</p>
         </div>
         <div className="doors">
-          <button type="button" onClick={gallery}>Photos</button>
+          {SHOT.includes(car.id) && <button type="button" onClick={gallery}>Photos</button>}
           <button type="button" onClick={() => list.current?.showModal()}>All cars</button>
           <button type="button" className="main" onClick={() => void share()}>{said || (PHONE ? 'Share' : 'Copy link')}</button>
         </div>

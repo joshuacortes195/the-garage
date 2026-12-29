@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, paintsOf, picksOf, type Build, type Paint, type View } from './catalog.ts';
-import { BAY, Drive, ENGINE, LANDED, MELT, OUT, PIPES, PISTONS } from './drive.ts';
+import { BAY, Drive, ENGINE, LANDED, LIGHTS, MELT, OUT, PIPES, PISTONS } from './drive.ts';
 import { Film } from './film.ts';
 import { Floor } from './floor.ts';
+import { ended, frame, step } from './loading.ts';
 import { openRoom, type Room } from './room.ts';
 import { made, plateWords, tireWords } from './surface.ts';
 
@@ -16,7 +17,9 @@ const files = new Map<string, Promise<THREE.Group>>();
 function load(name: string): Promise<THREE.Group> {
   let found = files.get(name);
   if (!found) {
-    found = loader.loadAsync(`./models/${name}.glb`).then(({ scene }) => {
+    step(name, 0);
+    found = loader.loadAsync(`./models/${name}.glb`, (e) => step(name, e.loaded, e.total)).then(({ scene }) => {
+      ended(name);
       const done = new THREE.Group(), parts: THREE.Mesh[] = [];
       scene.updateMatrixWorld(true);
       scene.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
@@ -54,6 +57,9 @@ const SHADE = [0, 0, 3.6, 2.2] as const;
 // the normal lens, and the furthest the camera can stand without backing through a wall
 const LENS = 26, FAR = 8.6;
 
+// how many pictures go into a view that holds still
+const STACK = 16;
+
 export class Stage {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -72,13 +78,13 @@ export class Stage {
   // how much of the right, top and bottom of the screen the controls cover
   private covered: [number, number, number] = [0, 0, 0];
   // the way in: the engine on its way, the film, and how far into it we are
-  private engine: Promise<THREE.Group[]> | null = null; private film: Drive | null = null; private time = 0; private rolling = false; private reel: HTMLVideoElement | null = null; private wheels: THREE.Object3D[] = [];
+  private engine: Promise<THREE.Group[]> | null = null; private film: Drive | null = null; private time = 0; private rolling = false; private paused = false; private reel: HTMLVideoElement | null = null; private wheels: THREE.Object3D[] = [];
   private last = 0; private frame = 0;
   // the film everything is drawn on, the mirror in the floor, and what the camera saw last frame, for motion blur
   private readonly shots: Film; private readonly floor = new Floor();
   private readonly was = new THREE.Matrix4(); private fresh = true; private cutAt = -1; private beat = false;
   // frames still to draw before it can rest, and how sharp it draws while moving
-  private wake = 9; private sharp = 1; private slow = 0; private size = '';
+  private wake = 9; private held = 0; private sharp = 1; private slow = 0; private size = '';
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
@@ -167,9 +173,37 @@ export class Stage {
 
   // the film: load its engine, roll it once everything is here, and cut to the page at any moment
   load() { this.engine = Promise.all(ENGINE.map(load)); this.engine.catch(() => { this.engine = null; }); }
+  // draws one picture of every shot behind the loading screen, so the graphics card has it all ready.
+  // the first time something is drawn is always slow, and this way nobody sees it
+  async warm(film: boolean): Promise<void> {
+    const spots = film && this.film ? [0.6, PIPES + 0.3, BAY + 0.3, BAY + 1, PISTONS + 0.3, PISTONS + 1.2, OUT + 0.3, OUT + 0.9, LIGHTS + 0.4, LANDED - 0.6] : [];
+    step('warm', 0, 8e5);
+    const start = performance.now();
+    for (const [i, t] of spots.entries()) { this.rolling = true; this.time = t; await frame(); await frame(); step('warm', (6e5 * (i + 1)) / spots.length, 8e5); }
+    // then the busiest shot a few more times, with fewer dots until this machine keeps up
+    for (let i = 0; i < 4 && spots.length; i++) {
+      const from = performance.now();
+      for (let k = 0; k < 4; k++) { this.time = LIGHTS + 0.4; await frame(); }
+      this.settle();
+      if ((performance.now() - from) / 4 < 24 || this.sharp <= 0.5) break;
+      this.sharp -= 0.125;
+    }
+    this.rolling = false;
+    if (this.dome) this.dome.material.uniforms.lit.value = 1;
+    this.scene.environmentIntensity = 1;
+    // then it waits for a few smooth frames in a row, but not forever
+    this.wake = 2; this.fresh = true;
+    for (let good = 0, was = performance.now(); (good < 5 || this.held < 3) && performance.now() - start < 6000;) { await frame(); const now = performance.now(); good = now - was < 60 ? good + 1 : 0; was = now; }
+    this.settle();
+    // the film starts on a card with nothing else left to do
+    this.paused = spots.length > 0;
+    ended('warm');
+  }
+  // waits until the graphics card has drawn everything it was handed. asking it for one dot does that
+  private settle() { const gl = this.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   // with a reel, the ray traced film plays on top and the live one only joins in for the end
-  roll(reel: HTMLVideoElement | null) { this.time = 0; this.reel = reel; this.rolling = !!this.film; return this.rolling; }
-  cut() { this.film?.done(); this.film = null; this.engine = null; this.reel = null; this.rolling = false; this.wake = 9; if (this.dome) this.dome.material.uniforms.lit.value = 1; this.scene.environmentIntensity = 1; }
+  roll(reel: HTMLVideoElement | null) { this.time = 0; this.paused = false; this.reel = reel; this.rolling = !!this.film; return this.rolling; }
+  cut() { this.paused = false; this.film?.done(); this.film = null; this.engine = null; this.reel = null; this.rolling = false; this.wake = 9; if (this.dome) this.dome.material.uniforms.lit.value = 1; this.scene.environmentIntensity = 1; }
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
     this.wantAt.set(...v.at);
@@ -224,7 +258,7 @@ export class Stage {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     const { canvas, camera, renderer } = this, w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || this.paused) return;
     if (this.reel) {
       // nothing to draw while the reel covers it
       if (this.rolling && this.reel.currentTime < MELT - 0.35) return;
@@ -233,29 +267,32 @@ export class Stage {
     // still gliding, or something just changed. otherwise the picture on screen is already right
     const far = Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) + this.at.distanceTo(this.wantAt), moving = far > 0.0012 || (this.rolling && !!this.film);
     if (moving) {
-      this.wake = 3;
+      this.wake = 3; this.held = 0;
       // a slow machine draws fewer dots while things move
       this.slow = dt > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 1);
       if (this.slow > 8 && this.sharp > 0.5) { this.sharp -= 0.125; this.slow = 0; }
     } else this.slow = 0;
     const full = Math.min(devicePixelRatio, 2), dots = full, size = `${w} ${h} ${dots}`;
     if (size !== this.size) { this.size = size; this.wake = Math.max(this.wake, 1); renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
-    if (this.wake <= 0) return;
-    this.wake--;
-    const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.16);
+    // once it rests, a stack of pictures, each moved by part of a dot, melts into one with clean edges
+    const calm = this.wake <= 0;
+    if (calm && this.held >= STACK) return;
+    if (!calm) { this.wake--; this.held = 0; }
+    const k = this.still.matches || !moving ? 1 : 1 - Math.exp(-dt / 0.16);
     this.at.lerp(this.wantAt, k);
     this.span += (this.wantSpan - this.span) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;
     this.pitch += (this.wantPitch - this.pitch) * k;
     const [right, top, bottom] = this.covered, aspect = w / h, high = 1 - top - bottom;
     // far enough back that the view fits the part of the screen nothing covers. when the walls are in the way, a wider lens does the rest
-    const need = this.span / 2 / Math.max(0.2, Math.min(aspect * (1 - right), high * 2.1));
+    const need = this.span / 2 / Math.max(0.2, Math.min(aspect * (1 - right), high * 2.4));
     const d = Math.min(FAR, need / Math.tan((LENS * Math.PI) / 360));
     camera.fov = (Math.atan(need / d) * 360) / Math.PI;
     camera.position.set(this.at.x + Math.sin(this.yaw) * Math.cos(this.pitch) * d, Math.max(0.12, this.at.y + Math.sin(this.pitch) * d), this.at.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d);
     camera.lookAt(this.at);
     camera.aspect = aspect;
-    camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
+    const nudge = (b: number) => { let f = 1, r = 0, i = this.held + 1; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return calm ? ((r - 0.5) * 1000) / canvas.height : 0; };
+    camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect + nudge(2), (bottom - top) * 500 + nudge(3), 1000 * aspect, 1000);
     if (this.film && this.rolling) {
       this.wake = 9;
       // in step with the reel as long as there is one
@@ -287,7 +324,7 @@ export class Stage {
     // the walls are about this far away, which is all their blur needs
     const p = camera.projectionMatrix.elements, away = 7, flat = new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, (-p[10] * away + p[14]) / away, 0, 0, 0, 1);
     const move = this.was.clone().multiply(now_.clone().invert());
-    shots.finish({ was: move, back: move.clone().multiply(flat) }, this.still.matches || this.wake <= 0 ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)), now / 1000, 1.85);
+    shots.finish({ was: move, back: move.clone().multiply(flat) }, this.still.matches || !moving ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)), now / 1000, 1.85, calm ? this.held++ : -1);
     this.was.copy(now_);
   };
 
@@ -318,5 +355,5 @@ function dress(o: THREE.Mesh, p: Paint | undefined) {
   if (name === 'led') { m.emissive.set('#e8f1ff'); m.emissiveIntensity = 5; }
   if (name === 'gauge') { m.emissive.set('#c9d6e6'); m.emissiveIntensity = 0.12; }
   if (name === 'screen') { m.emissive.set('#3b6ea8'); m.emissiveIntensity = 0.35; }
-  if (name === 'red') { m.emissive.set('#5a0008'); m.emissiveIntensity = 0.7; }
+  if (name === 'red') { m.emissive.set('#ff0008'); m.emissiveIntensity = 0.8; }
 }

@@ -14,6 +14,11 @@ const LEVELS = 5;
 export class Film {
   // the full picture in real light levels
   readonly shot = target({ depthBuffer: true, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+  // the finished pictures of a view that holds still, averaged into one
+  private readonly sum = target();
+  private readonly one = target();
+  private readonly blend = pass({ from: { value: null }, share: { value: 1 } }, 'uniform sampler2D from; uniform float share; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(from, u).rgb, share); }', { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  private readonly copy = pass({ from: { value: null } }, 'uniform sampler2D from; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(from, u).rgb, 1.0); }');
   private readonly glow = Array.from({ length: LEVELS }, () => target());
   private readonly quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   private readonly eye = new THREE.Camera();
@@ -47,9 +52,9 @@ export class Film {
       c = (c + texture2D(glow, u).rgb * 0.16) * light;
       vec2 v = (u - 0.5) * vec2(min(size.x / size.y, 1.6), 1.0); c *= 1.0 - 0.34 * smoothstep(0.25, 1.05, length(v));
       c = curve(c);
-      // the grade: cool shadows, warm lights, a touch less color overall
+      // the grade: cool shadows, warm lights, deeper darks and strong color
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l), c, 0.94);
+      c = max(mix(vec3(l), c, 1.06), 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
       c += (1.0 - smoothstep(0.0, 0.4, l)) * vec3(-0.003, 0.0, 0.006) + smoothstep(0.35, 0.95, l) * vec3(0.010, 0.004, -0.008);
       c = pow(max(c, 0.0), vec3(1.0 / 2.2));
       c += (hash(gl_FragCoord.xy + fract(clock) * 911.0) - 0.5) * mix(0.016, 0.008, l);
@@ -65,10 +70,11 @@ export class Film {
     this.last.uniforms.size.value.set(w, h);
   }
 
-  private draw(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.stage, this.eye); }
+  // draws over what's there, without wiping it first
+  private draw(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.autoClear = false; this.r.render(this.stage, this.eye); this.r.autoClear = true; }
 
-  // blur is how much of a frame the shutter stays open
-  finish(move: Move, blur: number, clock: number, light: number) {
+  // blur is how much of a frame the shutter stays open. still counts the frames of a view that isn't moving, -1 when it is
+  finish(move: Move, blur: number, clock: number, light: number, still = -1) {
     const { glow, down, up, last } = this;
     glow.forEach((g, i) => {
       const from = i ? glow[i - 1] : this.shot;
@@ -78,12 +84,17 @@ export class Film {
     for (let i = LEVELS - 1; i > 0; i--) { up.uniforms.from.value = glow[i].texture; up.uniforms.dot_.value.set(1 / glow[i].width, 1 / glow[i].height); this.draw(up, glow[i - 1]); }
     const u = last.uniforms;
     u.was.value.copy(move.was); u.back.value.copy(move.back); u.blur.value = blur; u.clock.value = clock % 64; u.light.value = light;
-    this.draw(last, null);
+    if (still < 0) { this.draw(last, null); return; }
+    // every new picture counts as much as each one before it
+    this.sum.setSize(this.shot.width, this.shot.height); this.one.setSize(this.shot.width, this.shot.height);
+    this.draw(last, this.one);
+    this.blend.uniforms.from.value = this.one.texture; this.blend.uniforms.share.value = 1 / (still + 1); this.draw(this.blend, this.sum);
+    this.copy.uniforms.from.value = this.sum.texture; this.draw(this.copy, null);
   }
 
   dispose() {
-    for (const t of [this.shot, ...this.glow]) t.dispose();
-    for (const m of [this.down, this.up, this.last]) m.dispose();
+    for (const t of [this.shot, this.sum, this.one, ...this.glow]) t.dispose();
+    for (const m of [this.down, this.up, this.last, this.blend, this.copy]) m.dispose();
     this.quad.geometry.dispose();
   }
 }

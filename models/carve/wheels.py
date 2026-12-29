@@ -5,7 +5,7 @@ from mesh import glue, skin, spin
 from solid import Block, both, cut, join, ramp, rod
 
 
-# a tire from its size, like 295 40 22, with grooves around it and small cuts across the edges
+# a tire from its size, like 295 40 22, with grooves around it. the page draws the small cuts across the tread
 def tire(width, share, rim, squash=0.0):
     r0 = rim * 25.4 / 2
     r1 = r0 + width * share / 100
@@ -17,21 +17,7 @@ def tire(width, share, rim, squash=0.0):
         z = h * at
         grooves += [(r1, z + 5.5), (r1 - 7, z + 4.5), (r1 - 7, z - 4.5), (r1, z - 5.5)]
     line = side + grooves + [(r, -z) for r, z in side[::-1]]
-    out = [spin(line, sides=160)]
-    # little blocks along the shoulder
-    n = 78
-    a = np.arange(n) * 2 * np.pi / n
-    box = np.array([[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], float)
-    face = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 6, 2], [3, 7, 6], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]])
-    for s in (1, -1):
-        for t in a + (0 if s > 0 else np.pi / n):
-            c, q = np.cos(t), np.sin(t)
-            p = box * [4.5, 9.2, h * 0.16] + [r1 - 5.2, 0, s * h * 0.70]
-            p = np.column_stack([p[:, 0] * c - p[:, 1] * q, p[:, 0] * q + p[:, 1] * c, p[:, 2]])[face].reshape(-1, 3)
-            m = np.cross(p[1::3] - p[0::3], p[2::3] - p[0::3])
-            m /= np.linalg.norm(m, axis=1, keepdims=True)
-            out.append({"pos": p, "nor": np.repeat(m, 3, axis=0), "tri": np.arange(36).reshape(-1, 3)})
-    return glue(*out)
+    return spin(line, sides=192)
 
 
 # the barrel behind the spokes: lip, drop and the back edge

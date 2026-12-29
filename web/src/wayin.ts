@@ -3,8 +3,6 @@ import { LANDED, LIGHTS, MELT } from './drive.ts';
 // the way in: a short film with the car that's already on the floor. it's the real page the whole time, only with its controls put away
 
 const SEEN = 'garage-drive';
-// how long the screen may stay dark waiting for the car and the engine, and when it's over no matter what
-const WAIT = 6000, LIMIT = WAIT + LANDED * 1000 + 600;
 const SKIP_ON = ['pointerdown', 'wheel', 'keydown'] as const;
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
@@ -39,19 +37,14 @@ export class WayIn {
     Object.assign(this.reel, { src: './film.mp4', muted: true, playsInline: true, preload: 'auto', className: 'reel' });
     this.reel.setAttribute('aria-hidden', 'true');
     document.body.append(this.reel, this.hint);
-    for (const e of SKIP_ON) addEventListener(e, this.end, { capture: true, passive: true });
-    this.timers.push(setTimeout(this.end, WAIT), setTimeout(this.end, LIMIT));
   }
 
   use(film: Film) { if (!this.over) { this.film = film; film.load(); } }
-  // the car and the engine are in place
-  ready() { this.start(); }
-
-  private readonly start = () => {
-    if (this.going || this.over) return;
+  get waiting() { return !this.going && !this.over; }
+  // everything is loaded and drawn once behind the loading screen, so nothing is left to stop it halfway
+  ready() {
+    if (!this.waiting) return;
     this.going = true;
-    // it got here in time, so the short limit is off
-    clearTimeout(this.timers[0]);
     const traced = this.reel.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA;
     if (!this.film?.roll(traced ? this.reel : null)) return this.end();
     if (traced) {
@@ -60,10 +53,13 @@ export class WayIn {
       this.reel.play().catch(() => { this.page.classList.remove('traced'); this.film?.roll(null); });
       this.timers.push(setTimeout(() => this.page.classList.add('melting'), MELT * 1000));
     }
+    for (const e of SKIP_ON) addEventListener(e, this.end, { capture: true, passive: true });
     this.page.classList.add('rolling');
     // the controls come in with the lights
     this.timers.push(setTimeout(() => this.page.classList.add('arriving'), (LIGHTS + 0.9) * 1000), setTimeout(this.end, LANDED * 1000 + 200));
-  };
+  }
+  // something didn't load, so there's nothing to film
+  drop() { this.end(); }
 
   // done. also what any tap or key does, so nobody has to wait
   private readonly end = () => {

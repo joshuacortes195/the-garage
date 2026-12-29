@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ended, step } from './loading.ts';
 
 // the room: a photo of a real auto shop wrapped around the car. the same photo lights the paint
 
@@ -24,7 +25,7 @@ function shape(): THREE.BufferGeometry {
 }
 
 export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
-  const [photo, grit] = await Promise.all(['./room.jpg', './floor.jpg'].map((url) => new THREE.TextureLoader().loadAsync(url)));
+  const [photo, grit] = await Promise.all(['./room.jpg', './floor.jpg'].map((url) => { step(url, 0); return new THREE.TextureLoader().loadAsync(url).then((t) => { ended(url); return t; }); }));
   photo.wrapS = grit.wrapS = grit.wrapT = THREE.RepeatWrapping;
   photo.generateMipmaps = true;
   photo.minFilter = THREE.LinearMipmapLinearFilter;
@@ -87,9 +88,9 @@ export async function openRoom(renderer: THREE.WebGLRenderer): Promise<Room> {
   alone.add(dome);
   // the lamps go in the light only. they hang above what the camera shows
   const lamps = LAMPS.map(([x, z, l, w, b]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l * 2, 0.05, w * 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#f3f7ff').multiplyScalar(b), toneMapped: false })); m.position.set(x, HIGH, z); alone.add(m); return m; });
-  // two big soft panels far out to the sides, so the doors show their shape
-  for (const z of [6.5, -6.5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(8, 0.8, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color('#dfe9ff').multiplyScalar(2.6), toneMapped: false })); m.position.set(0, 0.95, z); alone.add(m); lamps.push(m); }
-  const light = pmrem.fromScene(alone, 0, 0.1, 100, { size: 512, position: new THREE.Vector3(0, 0.8, 0) }).texture;
+  // a long thin lamp far out on each side, and a dim wall of light under it, so the doors show their shape
+  for (const z of [6.4, -6.4]) for (const [y, tall, b] of [[2.3, 0.22, 11], [1.35, 0.9, 0.7]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(9, tall, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color('#e6eeff').multiplyScalar(b), toneMapped: false })); m.position.set(0, y, z); alone.add(m); lamps.push(m); }
+  const light = pmrem.fromScene(alone, 0, 0.1, 100, { size: matchMedia('(pointer: coarse)').matches ? 512 : 1024, position: new THREE.Vector3(0, 0.8, 0) }).texture;
   pmrem.dispose();
   for (const m of lamps) { m.geometry.dispose(); m.material.dispose(); }
   dome.material.uniforms.soft.value = 1;

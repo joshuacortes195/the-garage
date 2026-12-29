@@ -14,7 +14,7 @@ from wheels import barrel, brake, tire
 AXLE = 1225.0
 HUB = 356.0
 HUB_F = 343.0
-TRACK = 772.0
+TRACK = 760.0
 GAP = 3.0
 # the front wheels are an inch smaller
 FRONT = 0.965
@@ -197,7 +197,6 @@ def turbos(out):
     slit = F.outline(rounded([(300, 380), (290, 380), (290, 370), (300, 370)], [2, 2, 2, 2]))
     band = F.outline(rounded(across((186, 782), (589, 764), (704, 756), (812, 760), (776, 706), (745, 690), (585, 698), (314, 709)), [900, 600, 200, 6, 30, 40, 300, 900, 900, 300, 40, 30, 6, 200, 600, 900]))
     marker = F.outline(rounded([(604, 492), (612, 514), (800, 502), (822, 474), (700, 474), (612, 474)], [5, 5, 5, 5, 200, 5]))
-    scoop = F.outline(rounded([(560, 590), (660, 600), (772, 588), (812, 545), (836, 450), (842, 300), (846, 240), (600, 240), (540, 360), (500, 500)], [80, 80, 60, 80, 200, 200, 10, 10, 100, 100]))
     signal = S.outline(rounded([(1414, 625), (1546, 627), (1634, 598), (1646, 581), (1568, 584), (1446, 592)], [4, 60, 30, 4, 60, 4]))
     fuel = S.outline(curve(np.column_stack([np.cos(SPIN) * 84, np.sin(SPIN) * 56]) + [916, 789], 100))
     two = lambda b, o: np.minimum(face(b, o), face(b, o[::-1]))
@@ -209,8 +208,6 @@ def turbos(out):
     seam = lambda b: b.y - SMILE(np.abs(b.z)).astype(np.float32)
     gill = S.outline(GILL) - 17
     wheels_ = lambda b: np.maximum(np.minimum(look(b, f_open), look(b, r_open)), 480 - np.abs(b.z))
-    # the back bumper sinks in around the markers
-    tail = lambda q, inset=0.0: body(q, inset) + 13 * ramp(6, -34, two(q, scoop)) * ramp(-1700, -1800, q.x)
 
     # ---- sides ----
     b = Block((-630, 255, 560), (690, 920, 900), 4.0)
@@ -434,16 +431,16 @@ def turbos(out):
     add("frame", skin(b, low_line, 9000))
     # bumper
     b = Block((-2280, 225, -950), (-1180, 800, 950), 4.8)
-    f = tail(b)
+    f = body(b)
     f = both(f, -f - 28, 1)
     f = both(f, b.y - 748 + GAP / 2, 3)
     f = cut(f, np.minimum(strip(b), markers(b)), 4)
     f = cut(f, wheels_(b), 6)
     f = both(f, np.maximum(HEM(np.abs(b.z)).astype(np.float32) - b.y, b.x + 1225), 5)
-    add("paint", skin(b, f, 56000, shape=tail))
+    add("paint", skin(b, f, 56000, shape=body))
     c = Block((-2200, 460, 590), (-1840, 524, 840), 2.6)
-    q, d = tail(c), markers(c)
-    add("red", pair(skin(c, both(both(q + 1, -q - 14, 2), d + 2, 2), 3000)))
+    q, d = body(c), markers(c)
+    add("deep", pair(skin(c, both(both(q + 1, -q - 14, 2), d + 2, 2), 3000)))
     tag(add, -2256, 548, -1)
     # the black part under it. on each side two square pipes share one frame, pinched in the middle
     pipe = lambda az, y, grow: np.minimum(*[both(np.abs(az - 590 - s) - 47 - grow, np.abs(y - 352) - 40 - grow, 22) for s in (-44, 44)])

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kinds, paintsOf, picksOf, readBuild, startBuild, writeBuild, type Build, type Car } from './catalog.ts';
+import { opened } from './loading.ts';
 import { Stage } from './stage.ts';
 import type { WayIn } from './wayin.ts';
 
@@ -8,10 +9,6 @@ const TABS = [['paint', 'Paint'], ['wheels', 'Wheels'], ['parts', 'Parts'], ['tr
 const SIDEWAYS = matchMedia('(max-height: 520px) and (orientation: landscape)');
 // a touch screen with a share menu of its own
 const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
-// the ray traced pictures every car has
-const SHOTS = ['from the front', 'from the back', 'up close'];
-// the cars whose pictures are done
-const SHOT = ['turbos', 'porsche', 'corvette', 'mustang', 'm3', 'g63'];
 type Tab = (typeof TABS)[number][0];
 
 export function App({ wayIn }: { wayIn: WayIn | null }) {
@@ -20,9 +17,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   const [tab, setTab] = useState<Tab>('paint');
   const [view, setView] = useState('front');
   const [said, setSaid] = useState('');
-  // the photos only load once somebody opens them
-  const [shown, setShown] = useState(false), [shot, setShot] = useState(0);
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), top = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null), list = useRef<HTMLDialogElement>(null), photos = useRef<HTMLDialogElement>(null), strip = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), opening = useRef(false), stage = useRef<Stage | null>(null), top = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null), list = useRef<HTMLDialogElement>(null);
   const { car, color, wheel } = paintsOf(build), picks = picksOf(car, build.fit);
 
   // starts the 3d room once, and tells it how much the controls cover
@@ -47,7 +42,12 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     const ok = await stage.current?.show(b);
     clearTimeout(slow);
     setState(ok ? 'ready' : 'failed');
-    wayIn?.ready();
+    if (opening.current) return;
+    opening.current = true;
+    // the first time, everything gets drawn once behind the loading screen before the film rolls
+    if (ok) await stage.current?.warm(!!wayIn?.waiting);
+    opened();
+    if (ok) setTimeout(() => wayIn?.ready(), 200); else wayIn?.drop();
   }, [wayIn]);
   // the link in the address bar always matches the car on the floor
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
@@ -58,9 +58,6 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   const open = (c: Car) => { list.current?.close(); if (c.id !== car.id) { change(startBuild(c)); setView('front'); if (tab === 'parts' && !c.kit) setTab('paint'); } };
   // each tab brings the camera to what it changes
   const pick = (t: Tab) => { setTab(t); if (t === 'wheels') go('wheel'); else if (view === 'wheel') go('front'); };
-  // the photos sit side by side in a strip, so a swipe, the arrows and the buttons all just scroll it
-  const flip = (by: number) => { const s = strip.current!, n = Math.max(0, Math.min(SHOTS.length - 1, shot + by)); s.scrollTo({ left: n * s.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
-  const gallery = () => { setShown(true); setShot(0); photos.current?.showModal(); strip.current?.scrollTo({ left: 0 }); };
   const share = async () => {
     // phones have their own share menu. closing it is not a problem to report
     if (PHONE) { await navigator.share({ title: `${car.brand} ${car.name}`, url: location.href }).catch(() => {}); return; }
@@ -77,7 +74,6 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
           <p>{car.years}, {car.kind}</p>
         </div>
         <div className="doors">
-          {SHOT.includes(car.id) && <button type="button" onClick={gallery}>Photos</button>}
           <button type="button" onClick={() => list.current?.showModal()}>All cars</button>
           <button type="button" className="main" onClick={() => void share()}>{said || (PHONE ? 'Share' : 'Copy link')}</button>
         </div>
@@ -142,20 +138,6 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
               ))}
             </section>
           ))}
-        </div>
-      </dialog>
-      <dialog ref={photos} className="photos" aria-label={`Photos of the ${car.brand} ${car.name}`} onClose={() => setShown(false)} onKeyDown={(e) => { const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (by) { e.preventDefault(); flip(by); } }}>
-        <div className="strip" ref={strip} onScroll={(e) => setShot(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
-          {shown && SHOTS.map((name, i) => <img key={`${car.id}${i}`} src={`./photos/${car.id}-${i + 1}.webp`} alt={`${car.brand} ${car.name}, ${name}`} width="1600" height="900" />)}
-        </div>
-        <div className="under">
-          <p><b>{car.name}</b><span aria-live="polite">{shot + 1} of {SHOTS.length}</span></p>
-          <div>
-            {/* not really disabled, or the keyboard would lose its place at either end */}
-            <button type="button" aria-disabled={shot === 0} onClick={() => flip(-1)}>Back</button>
-            <button type="button" aria-disabled={shot === SHOTS.length - 1} onClick={() => flip(1)}>Next</button>
-            <button type="button" className="main" onClick={() => photos.current?.close()}>Close</button>
-          </div>
         </div>
       </dialog>
     </main>

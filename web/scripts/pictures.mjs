@@ -13,7 +13,7 @@ for (const id of wanted.length ? wanted : all) {
   await page.reload();
   // only the car in its room, without the controls
   await page.addStyleTag({ content: 'header, .bench { visibility: hidden }' });
-  await page.waitForFunction(() => !document.querySelector('.wait'), null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.getElementById('loading') && !document.querySelector('.wait'), null, { timeout: 60000 });
   await page.waitForTimeout(500);
   await page.evaluate(async (car) => {
     const v = (await import('/src/catalog.ts')).CARS.find((c) => c.id === car).views[0];

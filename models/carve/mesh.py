@@ -8,14 +8,16 @@ import numpy as np
 from scipy import ndimage
 from skimage import measure
 
+from sharp import facing, split as part, straighten
+
 
 # the skin of a carved block, thinned out to about count triangles, with every corner facing the right way
 # with a shape given, corners lying on it take their direction straight from it, so big panels reflect cleanly
 def skin(block, field, count, blur=0.5, shape=None):
-    field = ndimage.gaussian_filter(field.astype(np.float32), blur)
+    field = ndimage.gaussian_filter(field.astype(np.float32), min(blur, 0.3))
     count = int(count * 1.25)
     v, f, _, _ = measure.marching_cubes(field, 0.0)
-    v, f = v.astype(np.float32), f.astype(np.int32)
+    v, f = straighten(v, f, 1.0), f.astype(np.int32)
     for push in (2, 3, 4, 5, 7):
         if len(f) > count * 1.02:
             v, f = fast_simplification.simplify(v, f, target_count=count, agg=push)
@@ -23,16 +25,28 @@ def skin(block, field, count, blur=0.5, shape=None):
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
     f = f[np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-5]
     g = [np.gradient(field, block.step, axis=k).astype(np.float32) for k in range(3)]
-    for _ in range(3):
-        n = np.stack([block.read(q, v) for q in g], axis=1)
-        l = np.linalg.norm(n, axis=1, keepdims=True)
-        v = v - n / np.maximum(l, 0.2) ** 2 * np.clip(block.read(field, v), -block.step, block.step)[:, None]
     n = np.stack([block.read(q, v) for q in g], axis=1)
     n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
     if shape is not None:
-        v, n = exact(v, n, shape)
-        return finer(tidy(flush({"pos": v, "nor": n, "tri": f.astype(np.int64)}, shape)), shape)
-    return tidy({"pos": v, "nor": n, "tri": f.astype(np.int64)})
+        v = settle(v, f, shape)
+    v, n, f = part(v, f.astype(np.int64), n, 38)
+    p = {"pos": v, "nor": n, "tri": f}
+    return p if shape is None else finer(flush(p, shape), shape)
+
+
+# every corner of a triangle that lies on the panel lands exactly on it, the ones along its rim too
+def settle(v, f, shape):
+    v = v.astype(np.float64)
+    face, _ = facing(v, f)
+    mid = v[f].mean(axis=1)
+    g, l = slope(mid, shape)
+    flat = (np.abs(shape(Dots(mid))) < 3.5) & ((g / l * face).sum(axis=1) > 0.8)
+    on = np.zeros(len(v), bool)
+    on[f[flat]] = True
+    for _ in range(2):
+        g, l = slope(v[on], shape)
+        v[on] -= g / l ** 2 * np.clip(shape(Dots(v[on])), -4, 4)[:, None]
+    return v
 
 
 # which way a shape faces at a few spots
@@ -48,10 +62,10 @@ def flush(p, shape):
     face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-9)
     mid = v[f].mean(axis=1)
     g, l = slope(mid, shape)
-    flat = (np.abs(shape(Dots(mid))) < 1.5) & ((g / l * face).sum(axis=1) > 0.985)
+    flat = (np.abs(shape(Dots(mid))) < 1.5) & ((g / l * face).sum(axis=1) > 0.8)
     g, l = slope(v, shape)
     own = g / l
-    t, k = np.nonzero(flat[:, None] & ((n * own).sum(axis=1)[f] < 0.9995))
+    t, k = np.nonzero(flat[:, None] & ((n * own).sum(axis=1)[f] < 0.99995))
     old = f[t, k]
     f = f.copy()
     f[t, k] = len(v) + np.arange(len(t))
@@ -61,15 +75,6 @@ def flush(p, shape):
 class Dots:
     def __init__(self, p):
         self.x, self.y, self.z = p.astype(np.float64).T
-
-
-def exact(v, n, shape, near=2.0, e=5.0):
-    v = v.astype(np.float64)
-    g, l = slope(v, shape, e)
-    on = (np.abs(shape(Dots(v))) < near) & ((g / l * n).sum(axis=1) > 0.8)
-    v[on] -= (g / l ** 2 * shape(Dots(v))[:, None])[on]
-    n = np.where(on[:, None], g / l, n)
-    return v, n
 
 
 # puts a new corner in the middle of every edge that cut picks, and rebuilds the triangles around it.

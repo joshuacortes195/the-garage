@@ -415,7 +415,7 @@ def p911(out):
     add("paint", skin(b, f, 56000, shape=tail))
     c = Block((-2160, 380, 590), (-1840, 452, 810), 2.6)
     q, d = tail(c), markers(c)
-    add("red", pair(skin(c, both(both(q + 1, -q - 14, 2), d + 2, 2), 3000)))
+    add("deep", pair(skin(c, both(both(q + 1, -q - 14, 2), d + 2, 2), 3000)))
     tag(add, -2254, 505, -1)
     # the black part under it, with an oval pipe on each side
     b = Block((-2270, 215, -640), (-1780, 440, 640), 4.0)

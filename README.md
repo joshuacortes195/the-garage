@@ -6,7 +6,7 @@ See it live: https://joshuacortes195.github.io/the-garage/
 
 - `web/` the site: React, three.js and Vite. No server and no accounts, a build lives in its link
 - `models/carve/` the scripts that make the 3D models
-- `models/blender/` the ray traced photos and entrance
+- `models/blender/` the scripts that ray trace the entrance
 
 ## run it
 
@@ -39,17 +39,16 @@ cd ../../web && node scripts/pack.mjs ../models/out g63 g63-wheel wrangler wrang
 
 `rims.py` makes the extra wheels. The last line packs the files small for the web. Copy the `-shade.png` files over too, those are the floor shadows. With the dev server running, `node scripts/pictures.mjs` takes the pictures for the list.
 
-## the photos and the film
+## the ray traced film
 
-`models/blender/` ray traces the same cars in the same shop with Blender 4.5. It reads paint, wheels and trim straight from `web/src/catalog.ts`, so the pictures always match the page.
+`models/blender/` ray traces the same cars in the same shop with Blender 4.5. It reads paint, wheels and trim straight from `web/src/catalog.ts`, so the film always matches the page.
 
 ```
-blender -b -P models/blender/shoot.py -- models/out turbos photos/turbos 48 1600
 node web/scripts/moves.mjs moves.json
 blender -b -P models/blender/film.py -- moves.json models/out frames 28 1600
 ```
 
-The first line takes the three photos behind the Photos button, saved as webp in `web/public/photos`. The other two make the entrance: `moves.mjs` writes down where everything is in every frame of the live film, and `film.py` ray traces those frames. The page plays that video first and melts into the live film. When the video isn't there in time, the live film plays on its own.
+`moves.mjs` writes down where everything is in every frame of the live film, and `film.py` ray traces those frames. Save the result as `web/public/film.mp4` and the page plays it first, then melts into the live film. Without it the live film plays on its own, which is how the site runs right now.
 
 The garage around the cars is a photo of a real shop, [Autoshop 01](https://polyhaven.com/a/autoshop_01) from Poly Haven (CC0), and the grit in the floor comes from their [Garage Floor](https://polyhaven.com/a/garage_floor). `models/room.py` packs the photo small for the page.
 

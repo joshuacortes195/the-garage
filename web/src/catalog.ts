@@ -66,13 +66,13 @@ export function bodyPaint(c: Color): Paint {
 export const CARS: readonly Car[] = [
   {
     id: 'turbos', kind: 'Rear engine', brand: 'Porsche', name: '911 Turbo S', years: '992, from 2026', about: 'Wide hips, intakes behind the doors, a wing that rises, and a twin turbo flat six hung out behind the back wheels.',
-    file: 'turbos', axles: [1.225, -1.225], hub: 0.356, out: 0.772, front: { hub: 0.343, size: 0.965 }, tire: '325/30 R21', bead: 0.267, plate: 'TURBO S',
+    file: 'turbos', axles: [1.225, -1.225], hub: 0.356, out: 0.76, front: { hub: 0.343, size: 0.965 }, tire: '325/30 R21', bead: 0.267, plate: 'TURBO S',
     black: ['#0e0f11', 0.24, 0, 1], start: [], paint: { trim: ['#17181a', 0.5, 0], frame: ['#8d9195', 0.24, 0.9], chrome: ['#d5d7d9', 0.12, 1], caliper: ['#e8b400', 0.3, 0, 1], disc: ['#77787c', 0.4, 0.7] },
     colors: [
+      { id: 'yellow', name: 'Racing Yellow', color: '#f2c500', finish: 'solid' },
       { id: 'vanadium', name: 'Vanadium Grey', color: '#5b5e67', finish: 'metallic' },
       { id: 'oak', name: 'Oak Green', color: '#1f3428', finish: 'metallic' },
       { id: 'guards', name: 'Guards Red', color: '#c20d14', finish: 'solid' },
-      { id: 'yellow', name: 'Racing Yellow', color: '#f2c500', finish: 'solid' },
       { id: 'silver', name: 'GT Silver', color: '#a3a7aa', finish: 'metallic' },
       { id: 'gentian', name: 'Gentian Blue', color: '#142a52', finish: 'metallic' },
       { id: 'shark', name: 'Shark Blue', color: '#0f55b8', finish: 'solid' },

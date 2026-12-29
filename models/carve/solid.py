@@ -7,13 +7,16 @@ from scipy import ndimage
 
 
 # how much finer to carve than the sizes written in the car files. under one is finer and slower
-FINE = float(os.environ.get("FINE", "0.72"))
+FINE = float(os.environ.get("FINE", "0.55"))
+MOST = 26e6
 
 
 class Block:
     # the block of space a part gets carved from. low and high are its corners, step is how fine the cubes are
     def __init__(self, low, high, step):
-        step = step * FINE if step < 7 else step
+        # as fine as it can be without running out of memory
+        room = float(np.prod(np.asarray(high, float) - np.asarray(low, float)))
+        step = min(step, max(step * FINE, (room / MOST) ** (1 / 3))) if step < 7 else step
         self.low, self.step = np.asarray(low, np.float32), float(step)
         self.shape = tuple(int(np.ceil((b - a) / step)) + 1 for a, b in zip(low, high))
         self.line = [self.low[i] + np.arange(n, dtype=np.float32) * self.step for i, n in enumerate(self.shape)]
@@ -102,8 +105,9 @@ def join(a, b, k=0.0):
     return np.minimum(a, b) - h * h * h * k / 6
 
 
+# an outside edge. a rounding too small for the cubes to show comes out chewed, so those are cut square instead
 def both(a, b, k=0.0):
-    return -join(-a, -b, k)
+    return -join(-a, -b, k if k > 9.5 else 0)
 
 
 def cut(a, b, k=0.0):
